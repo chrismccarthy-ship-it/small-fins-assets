@@ -1,39 +1,94 @@
 <template>
-    <lightning-card title={cardTitle} icon-name="standard:currency">
-        <lightning-button label="Refresh" icon-name="utility:refresh" slot="actions" onclick={handleRefresh}></lightning-button>
-        <div class="slds-is-relative body">
-            <template lwc:if={isLoading}>
-                <lightning-spinner alternative-text="Loading transactions" size="small"></lightning-spinner>
-            </template>
-            <template lwc:if={errorMessage}>
-                <div class="slds-p-horizontal_medium slds-text-color_error" role="alert">{errorMessage}</div>
-            </template>
-            <template lwc:if={showEmpty}>
-                <lightning-empty-state illustration-name="noresults:unknown" title="No transactions" size="small">
-                    <p slot="description">{emptyMessage}</p>
-                </lightning-empty-state>
-            </template>
-            <template lwc:if={showTable}>
-                <template lwc:if={readOnlyNote}>
-                    <p class="slds-p-horizontal_medium slds-p-bottom_x-small slds-text-body_small slds-text-color_weak">{readOnlyNote}</p>
-                </template>
-                <div class="table">
-                    <lightning-datatable
-                        key-field="id"
-                        data={rows}
-                        columns={columns}
-                        hide-checkbox-column
-                        draft-values={draftValues}
-                        sorted-by={sortedBy}
-                        sorted-direction={sortedDirection}
-                        default-sort-direction="desc"
-                        onsort={handleSort}
-                        onsave={handleSave}
-                        oncancel={handleCancel}
-                        onrowaction={handleRowAction}
-                    ></lightning-datatable>
-                </div>
-            </template>
+  <lightning-card title={cardTitle} icon-name="standard:currency">
+    <lightning-button
+      label="Refresh"
+      icon-name="utility:refresh"
+      slot="actions"
+      onclick={handleRefresh}
+    ></lightning-button>
+    <div class="slds-is-relative body">
+      <template lwc:if={isLoading}>
+        <lightning-spinner
+          alternative-text="Loading transactions"
+          size="small"
+        ></lightning-spinner>
+      </template>
+      <template lwc:if={showFilterBar}>
+        <div
+          class="slds-grid slds-wrap slds-gutters_x-small slds-p-horizontal_medium slds-p-bottom_small filters"
+        >
+          <div class="slds-col slds-size_1-of-3">
+            <lightning-combobox
+              label="Source"
+              value={selectedSource}
+              options={sourceOptions}
+              onchange={handleSourceChange}
+              data-id="source"
+            ></lightning-combobox>
+          </div>
+          <div class="slds-col slds-size_1-of-3">
+            <lightning-combobox
+              label="Type"
+              value={selectedType}
+              options={typeOptions}
+              onchange={handleTypeChange}
+              disabled={hasNoTypeChoices}
+              data-id="type"
+            ></lightning-combobox>
+          </div>
+          <div class="slds-col slds-size_1-of-3">
+            <lightning-combobox
+              label="Show"
+              value={selectedRowsValue}
+              options={rowOptions}
+              onchange={handleRowsChange}
+              data-id="rows"
+            ></lightning-combobox>
+          </div>
         </div>
-    </lightning-card>
+      </template>
+      <template lwc:if={errorMessage}>
+        <div
+          class="slds-p-horizontal_medium slds-text-color_error"
+          role="alert"
+        >
+          {errorMessage}
+        </div>
+      </template>
+      <template lwc:if={showEmpty}>
+        <lightning-empty-state
+          illustration-name="noresults:unknown"
+          title="No transactions"
+          size="small"
+        >
+          <p slot="description">{emptyMessage}</p>
+        </lightning-empty-state>
+      </template>
+      <template lwc:if={showTable}>
+        <template lwc:if={readOnlyNote}>
+          <p
+            class="slds-p-horizontal_medium slds-p-bottom_x-small slds-text-body_small slds-text-color_weak"
+          >
+            {readOnlyNote}
+          </p>
+        </template>
+        <div class="table">
+          <lightning-datatable
+            key-field="id"
+            data={rows}
+            columns={columns}
+            hide-checkbox-column
+            draft-values={draftValues}
+            sorted-by={sortedBy}
+            sorted-direction={sortedDirection}
+            default-sort-direction="desc"
+            onsort={handleSort}
+            onsave={handleSave}
+            oncancel={handleCancel}
+            onrowaction={handleRowAction}
+          ></lightning-datatable>
+        </div>
+      </template>
+    </div>
+  </lightning-card>
 </template>

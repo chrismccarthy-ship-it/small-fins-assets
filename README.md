@@ -2,14 +2,14 @@
 
 Five Lightning Web Components for a retail-banking service demo. A contact-center rep working a member's Case (or the member's Contact record) sees who the member is, what they hold and what they have been doing, disputes a card charge without leaving the page, and checks where the member's onboarding stands.
 
-| Component | What it shows | Writes |
-|---|---|---|
-| `finDemoMember360` | Member card: photo, contact details, credit score, tier, rollups of balances and accounts | none |
-| `finDemoTransactions` | Card, bank or all transactions in a datatable | inline edit of `Notes__c` on card transactions, where the field exists |
-| `finDemoFinancialAccounts` | The member's financial accounts and balances | none |
-| `finDemoDisputeLauncher` + `finDemoDisputeModal` | "Dispute a charge" button that opens a modal: pick a transaction, reason, details | see Dispute modes below |
-| `finDemoOnboardingChecklist` | Progress ring plus tick-off list from `DocumentChecklistItem`, or from Tasks when the member has none | Task or checklist item Status |
-| `finDemoUtils` | Shared JS helpers (no UI) | - |
+| Component                                        | What it shows                                                                                         | Writes                                                                 |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `finDemoMember360`                               | Member card: photo, contact details, credit score, tier, rollups of balances and accounts             | none                                                                   |
+| `finDemoTransactions`                            | Card, bank or all transactions in a datatable, filterable by source, type and row count               | inline edit of `Notes__c` on card transactions, where the field exists |
+| `finDemoFinancialAccounts`                       | The member's financial accounts and balances                                                          | none                                                                   |
+| `finDemoDisputeLauncher` + `finDemoDisputeModal` | "Dispute a charge" button that opens a modal: pick a transaction, reason, details                     | see Dispute modes below                                                |
+| `finDemoOnboardingChecklist`                     | Progress ring plus tick-off list from `DocumentChecklistItem`, or from Tasks when the member has none | Task or checklist item Status                                          |
+| `finDemoUtils`                                   | Shared JS helpers (no UI)                                                                             | -                                                                      |
 
 All five target Case and Contact record pages. The member is resolved from the page record: Case to its Contact, Contact to itself, Person Account to its person Contact.
 
@@ -25,6 +25,7 @@ The Apex adapts to the org at runtime (`FinDemoSchema` checks objects, fields, F
 Built and tested on API 68.0 in Salesforce demo (SDO) orgs.
 
 ### Dispute modes
+
 - **Transaction mode**, when `Credit_Card_Transaction__c` has dispute fields: sets `Transaction_Status__c = Disputed`, `Dispute_Reason__c`, `Dispute_Filed_Date__c`, links `Related_Case__c` to the page Case and appends the details to `Notes__c`.
 - **Case mode**, otherwise: creates a child Case with Subject `Card dispute: <merchant> <amount>`. The transaction is not changed.
 
@@ -46,7 +47,14 @@ Demo and trial orgs often skip Apex tests during deploy, so run them separately 
 
 In Lightning App Builder, open the Case and Contact record pages (use **Save As** if other demos share them) and add the five components. Useful properties:
 
-- `finDemoTransactions`: **Transactions to show** = Card, Bank or All; **Maximum rows**
+- `finDemoTransactions`:
+  - **Default transactions to show** = Card, Bank or All
+  - **Maximum rows**: the most rows the card loads (5 to 200)
+  - **Only these transaction types**: comma-separated, for example `Purchase, Refund` or `ACH Credit, Wire In`. Blank means all types; matching ignores case
+  - **Hide filter controls**: hides the in-card pickers
+
+  Unless hidden, the card shows **Source**, **Type** and **Show** pickers so the rep can narrow the list live. The Type list comes from the member's own data, or from the App Builder list when one is set. The type filter runs in the query before the row limit, so "10 rows of Wire In" means up to 10 wire transfers, not wire transfers among the latest 10.
+
 - `finDemoOnboardingChecklist`: **Only items starting with** (for example `Application step:`), **Maximum items**
 - `finDemoMember360`: **Member label** (Member, Client, Customer)
 - `finDemoFinancialAccounts`: **Show data source column** (useful for SEs, usually off for customers)

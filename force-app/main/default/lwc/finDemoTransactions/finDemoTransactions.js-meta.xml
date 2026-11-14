@@ -1,9 +1,10 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
     <apiVersion>68.0</apiVersion>
     <isExposed>true</isExposed>
     <masterLabel>FinDemo Transactions</masterLabel>
-    <description>Recent card and bank transactions for the member on a Case or Contact page. Sortable; notes editable inline where the org has a notes field.</description>
+    <description
+  >Recent card and bank transactions for the member on a Case or Contact page. Sortable and filterable by source, type and row count; notes editable inline where the org has a notes field.</description>
     <targets>
         <target>lightning__RecordPage</target>
     </targets>
@@ -13,9 +14,42 @@
                 <object>Case</object>
                 <object>Contact</object>
             </objects>
-            <property name="cardTitle" type="String" label="Card title" default="Recent transactions" />
-            <property name="source" type="String" label="Transactions to show" datasource="Card,Bank,All" default="Card" description="Card = credit card transactions (notes editable where supported). Bank = deposit account transactions. All = both, read only." />
-            <property name="maxRows" type="Integer" label="Maximum rows" default="50" min="5" max="200" />
+            <property
+        name="cardTitle"
+        type="String"
+        label="Card title"
+        default="Recent transactions"
+      />
+            <property
+        name="source"
+        type="String"
+        label="Default transactions to show"
+        datasource="Card,Bank,All"
+        default="Card"
+        description="Starting source; the rep can switch in the card unless filters are hidden. Card = credit card transactions (notes editable where supported). Bank = deposit account transactions. All = both, read only."
+      />
+            <property
+        name="maxRows"
+        type="Integer"
+        label="Maximum rows"
+        default="50"
+        min="5"
+        max="200"
+        description="Most rows the card loads. The rep can show fewer with the Show picker."
+      />
+            <property
+        name="transactionTypes"
+        type="String"
+        label="Only these transaction types"
+        description="Comma-separated, for example Purchase, Refund or Deposit, Withdrawal. Leave blank for all types. Matching ignores case."
+      />
+            <property
+        name="hideFilters"
+        type="Boolean"
+        label="Hide filter controls"
+        default="false"
+        description="Hides the Source, Type and Show pickers so the card shows only what is set here."
+      />
         </targetConfig>
     </targetConfigs>
 </LightningComponentBundle>
