@@ -1,0 +1,91 @@
+<template>
+    <lightning-card title={cardTitle} icon-name="standard:person_account">
+        <div class="slds-is-relative slds-p-horizontal_medium body">
+            <template lwc:if={isLoading}>
+                <lightning-spinner alternative-text="Loading member" size="small"></lightning-spinner>
+            </template>
+            <template lwc:if={errorMessage}>
+                <div class="slds-text-color_error" role="alert">{errorMessage}</div>
+            </template>
+            <template lwc:elseif={showEmpty}>
+                <lightning-empty-state illustration-name="noresults:unknown" title={emptyTitle} size="small">
+                    <p slot="description">Link a contact to this record to see the member summary.</p>
+                </lightning-empty-state>
+            </template>
+            <template lwc:elseif={hasContact}>
+                <div class="header slds-media slds-media_center">
+                    <div class="slds-media__figure">
+                        <lightning-avatar
+                            src={pictureUrl}
+                            initials={initials}
+                            fallback-icon-name="standard:contact"
+                            alternative-text={name}
+                            variant="circle"
+                            size="large"
+                        ></lightning-avatar>
+                    </div>
+                    <div class="slds-media__body">
+                        <p class="slds-text-heading_small slds-truncate" title={name}>{name}</p>
+                        <p class="slds-text-body_small slds-text-color_weak slds-truncate" title={subtitle}>{subtitle}</p>
+                        <div class="badges">
+                            <template lwc:if={tierLabel}>
+                                <lightning-badge label={tierLabel} icon-name="utility:favorite"></lightning-badge>
+                                <lightning-helptext content={tierHelp}></lightning-helptext>
+                            </template>
+                            <template lwc:if={risk}>
+                                <lightning-badge label={risk.label} class={riskClass}></lightning-badge>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
+                <lightning-layout multiple-rows pull-to-boundary="small" class="facts">
+                    <lightning-layout-item size="12" small-device-size="6" medium-device-size="3" padding="horizontal-small">
+                        <p class="slds-text-body_small slds-text-color_weak">Phone</p>
+                        <p class="value">
+                            <template lwc:if={phone}><lightning-formatted-phone value={phone}></lightning-formatted-phone></template>
+                            <template lwc:else>Not on file</template>
+                        </p>
+                    </lightning-layout-item>
+                    <lightning-layout-item size="12" small-device-size="6" medium-device-size="3" padding="horizontal-small">
+                        <p class="slds-text-body_small slds-text-color_weak">Email</p>
+                        <p class="value slds-truncate">
+                            <template lwc:if={email}><lightning-formatted-email value={email}></lightning-formatted-email></template>
+                            <template lwc:else>Not on file</template>
+                        </p>
+                    </lightning-layout-item>
+                    <lightning-layout-item size="12" small-device-size="6" medium-device-size="3" padding="horizontal-small">
+                        <p class="slds-text-body_small slds-text-color_weak">Credit score</p>
+                        <p class="value">
+                            <template lwc:if={hasCreditScore}><lightning-formatted-number value={creditScore} maximum-fraction-digits="0"></lightning-formatted-number></template>
+                            <template lwc:else>Not scored</template>
+                        </p>
+                    </lightning-layout-item>
+                    <lightning-layout-item size="12" small-device-size="6" medium-device-size="3" padding="horizontal-small">
+                        <p class="slds-text-body_small slds-text-color_weak">Last contact</p>
+                        <p class="value">
+                            <template lwc:if={lastContactValue}><lightning-relative-date-time value={lastContactValue}></lightning-relative-date-time></template>
+                            <template lwc:else>No activity yet</template>
+                        </p>
+                    </lightning-layout-item>
+                    <lightning-layout-item size="12" small-device-size="6" medium-device-size="3" padding="horizontal-small">
+                        <p class="slds-text-body_small slds-text-color_weak">Deposits</p>
+                        <p class="value"><lightning-formatted-number value={depositTotal} format-style="currency" currency-code={currencyCode}></lightning-formatted-number></p>
+                    </lightning-layout-item>
+                    <lightning-layout-item size="12" small-device-size="6" medium-device-size="3" padding="horizontal-small">
+                        <p class="slds-text-body_small slds-text-color_weak">Lending</p>
+                        <p class="value"><lightning-formatted-number value={lendingTotal} format-style="currency" currency-code={currencyCode}></lightning-formatted-number></p>
+                    </lightning-layout-item>
+                    <lightning-layout-item size="12" small-device-size="6" medium-device-size="3" padding="horizontal-small">
+                        <p class="slds-text-body_small slds-text-color_weak">Products held</p>
+                        <p class="value"><lightning-formatted-number value={productCount}></lightning-formatted-number></p>
+                    </lightning-layout-item>
+                    <lightning-layout-item size="12" small-device-size="6" medium-device-size="3" padding="horizontal-small">
+                        <p class="slds-text-body_small slds-text-color_weak">Open cases</p>
+                        <p class="value"><lightning-formatted-number value={openCaseCount}></lightning-formatted-number></p>
+                    </lightning-layout-item>
+                </lightning-layout>
+            </template>
+        </div>
+    </lightning-card>
+</template>

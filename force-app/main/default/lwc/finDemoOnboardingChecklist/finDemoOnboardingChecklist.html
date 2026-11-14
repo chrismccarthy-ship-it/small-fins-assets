@@ -1,0 +1,47 @@
+<template>
+    <lightning-card title={cardTitle} icon-name="standard:task">
+        <div class="slds-is-relative slds-p-horizontal_medium body">
+            <template lwc:if={isLoading}>
+                <lightning-spinner alternative-text="Loading checklist" size="small"></lightning-spinner>
+            </template>
+            <template lwc:if={errorMessage}>
+                <div class="slds-text-color_error" role="alert">{errorMessage}</div>
+            </template>
+            <template lwc:if={showEmpty}>
+                <lightning-empty-state illustration-name="success:new" title="Nothing on the checklist" size="small">
+                    <p slot="description">{emptyMessage}</p>
+                </lightning-empty-state>
+            </template>
+            <template lwc:if={hasItems}>
+                <div class="summary slds-media slds-media_center">
+                    <div class="slds-media__figure">
+                        <lightning-progress-ring value={percent} variant={ringVariant} size="large" aria-label={ringLabel}></lightning-progress-ring>
+                    </div>
+                    <div class="slds-media__body">
+                        <p class="slds-text-heading_small">{ringLabel}</p>
+                        <p class="slds-text-body_small slds-text-color_weak">{sourceLabel}</p>
+                    </div>
+                </div>
+                <ul class="slds-has-dividers_bottom-space">
+                    <template for:each={items} for:item="item">
+                        <li key={item.id} class="slds-item">
+                            <lightning-input
+                                type="checkbox"
+                                label={item.label}
+                                checked={item.done}
+                                disabled={item.disabled}
+                                data-id={item.id}
+                                onchange={handleToggle}
+                            ></lightning-input>
+                            <template lwc:if={item.dueDate}>
+                                <p class="slds-text-body_small slds-text-color_weak due">
+                                    Due <lightning-formatted-date-time value={item.dueDate} time-zone="UTC" month="short" day="numeric" year="numeric"></lightning-formatted-date-time>
+                                </p>
+                            </template>
+                        </li>
+                    </template>
+                </ul>
+            </template>
+        </div>
+    </lightning-card>
+</template>

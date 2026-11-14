@@ -1,0 +1,15 @@
+:host {
+    display: block;
+}
+
+.body {
+    min-height: var(--slds-g-sizing-10, 4rem);
+}
+
+.summary {
+    margin-block-end: var(--slds-g-spacing-3, 0.75rem);
+}
+
+.due {
+    padding-inline-start: var(--slds-g-spacing-6, 1.5rem);
+}

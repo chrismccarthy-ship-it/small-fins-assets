@@ -1,0 +1,50 @@
+<template>
+    <lightning-modal-header label="Dispute a charge"></lightning-modal-header>
+    <lightning-modal-body>
+        <div class="slds-is-relative body">
+            <template lwc:if={isLoading}>
+                <lightning-spinner alternative-text="Working" size="small"></lightning-spinner>
+            </template>
+            <template lwc:if={unavailableMessage}>
+                <p role="alert">{unavailableMessage}</p>
+            </template>
+            <template lwc:if={isAvailable}>
+                <p class="slds-text-body_small slds-text-color_weak slds-m-bottom_small">{modeNote}</p>
+                <lightning-combobox
+                    name="transaction"
+                    label="Transaction"
+                    placeholder="Choose the charge"
+                    options={transactionOptions}
+                    value={transactionId}
+                    onchange={handleTransactionChange}
+                    required
+                    class="slds-m-bottom_small"
+                ></lightning-combobox>
+                <lightning-combobox
+                    name="reason"
+                    label="Reason"
+                    placeholder="Choose a reason"
+                    options={reasonOptions}
+                    value={reason}
+                    onchange={handleReasonChange}
+                    required
+                    class="slds-m-bottom_small"
+                ></lightning-combobox>
+                <lightning-textarea
+                    name="details"
+                    label="What the member told you"
+                    max-length="1000"
+                    value={details}
+                    onchange={handleDetailsChange}
+                ></lightning-textarea>
+                <template lwc:if={saveError}>
+                    <p class="slds-text-color_error slds-m-top_small" role="alert">{saveError}</p>
+                </template>
+            </template>
+        </div>
+    </lightning-modal-body>
+    <lightning-modal-footer>
+        <lightning-button label="Cancel" onclick={handleCancel} class="slds-m-right_x-small"></lightning-button>
+        <lightning-button variant="brand" label="File dispute" onclick={handleSubmit} disabled={submitDisabled}></lightning-button>
+    </lightning-modal-footer>
+</template>

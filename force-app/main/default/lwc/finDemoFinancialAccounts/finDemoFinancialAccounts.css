@@ -1,0 +1,7 @@
+:host {
+    display: block;
+}
+
+.body {
+    min-height: var(--slds-g-sizing-10, 4rem);
+}

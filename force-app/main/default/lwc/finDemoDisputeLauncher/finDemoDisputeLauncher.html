@@ -1,0 +1,11 @@
+<template>
+    <lightning-card title={cardTitle} icon-name="standard:case">
+        <lightning-button variant="brand" label={buttonLabel} icon-name="utility:warning" slot="actions" onclick={handleOpen}></lightning-button>
+        <div class="slds-p-horizontal_medium">
+            <p class="slds-text-body_regular">Member does not recognize a charge? Capture the dispute here without leaving the page.</p>
+            <template lwc:if={lastMessage}>
+                <p class="slds-text-body_small slds-text-color_weak slds-m-top_x-small">{lastMessage}</p>
+            </template>
+        </div>
+    </lightning-card>
+</template>

@@ -1,0 +1,12 @@
+:host {
+    display: block;
+}
+
+.body {
+    min-height: var(--slds-g-sizing-10, 4rem);
+}
+
+.table {
+    max-height: 28rem;
+    overflow-y: auto;
+}

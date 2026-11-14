@@ -1,0 +1,43 @@
+<template>
+    <lightning-card title={cardTitle} icon-name="standard:product">
+        <div class="slds-is-relative body">
+            <template lwc:if={isLoading}>
+                <lightning-spinner alternative-text="Loading financial accounts" size="small"></lightning-spinner>
+            </template>
+            <template lwc:if={errorMessage}>
+                <div class="slds-p-horizontal_medium slds-text-color_error" role="alert">{errorMessage}</div>
+            </template>
+            <template lwc:if={showEmpty}>
+                <lightning-empty-state illustration-name="noresults:unknown" title="No financial accounts" size="small">
+                    <p slot="description">{emptyMessage}</p>
+                </lightning-empty-state>
+            </template>
+            <template lwc:if={showTable}>
+                <lightning-layout multiple-rows class="slds-p-horizontal_small slds-p-bottom_small">
+                    <lightning-layout-item size="12" small-device-size="4" padding="horizontal-small">
+                        <p class="slds-text-body_small slds-text-color_weak">Deposits</p>
+                        <p class="slds-text-heading_small"><lightning-formatted-number value={depositTotal} format-style="currency" currency-code={currencyCode}></lightning-formatted-number></p>
+                    </lightning-layout-item>
+                    <lightning-layout-item size="12" small-device-size="4" padding="horizontal-small">
+                        <p class="slds-text-body_small slds-text-color_weak">Lending balances</p>
+                        <p class="slds-text-heading_small"><lightning-formatted-number value={lendingTotal} format-style="currency" currency-code={currencyCode}></lightning-formatted-number></p>
+                    </lightning-layout-item>
+                    <lightning-layout-item size="12" small-device-size="4" padding="horizontal-small">
+                        <p class="slds-text-body_small slds-text-color_weak">Accounts</p>
+                        <p class="slds-text-heading_small"><lightning-formatted-number value={accountCount}></lightning-formatted-number></p>
+                    </lightning-layout-item>
+                </lightning-layout>
+                <lightning-datatable
+                    key-field="id"
+                    data={rows}
+                    columns={columns}
+                    hide-checkbox-column
+                    sorted-by={sortedBy}
+                    sorted-direction={sortedDirection}
+                    onsort={handleSort}
+                    onrowaction={handleRowAction}
+                ></lightning-datatable>
+            </template>
+        </div>
+    </lightning-card>
+</template>
