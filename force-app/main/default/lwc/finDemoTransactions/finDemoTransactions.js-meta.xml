@@ -4,7 +4,7 @@
     <isExposed>true</isExposed>
     <masterLabel>FinDemo Transactions</masterLabel>
     <description
-  >Recent card and bank transactions for the member on a Case or Contact page. Sortable and filterable by source, type and row count; notes editable inline where the org has a notes field.</description>
+  >Recent card and bank transactions for the member on Case, Contact, Account, Voice Call and Messaging Session pages. Sortable and filterable by source, type and row count; notes editable inline where the org has a notes field.</description>
     <targets>
         <target>lightning__RecordPage</target>
     </targets>
@@ -13,6 +13,9 @@
             <objects>
                 <object>Case</object>
                 <object>Contact</object>
+                <object>Account</object>
+                <object>VoiceCall</object>
+                <object>MessagingSession</object>
             </objects>
             <property
         name="cardTitle"

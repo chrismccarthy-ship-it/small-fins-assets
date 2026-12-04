@@ -1,9 +1,10 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
     <apiVersion>68.0</apiVersion>
     <isExposed>true</isExposed>
     <masterLabel>FinDemo Dispute Launcher</masterLabel>
-    <description>Small card with a button that opens the card-dispute modal for the member on a Case or Contact page.</description>
+    <description
+  >Small card with a button that opens the card-dispute modal for the member on Case, Contact, Account, Voice Call and Messaging Session pages.</description>
     <targets>
         <target>lightning__RecordPage</target>
     </targets>
@@ -12,9 +13,22 @@
             <objects>
                 <object>Case</object>
                 <object>Contact</object>
+                <object>Account</object>
+                <object>VoiceCall</object>
+                <object>MessagingSession</object>
             </objects>
-            <property name="cardTitle" type="String" label="Card title" default="Card disputes" />
-            <property name="buttonLabel" type="String" label="Button label" default="Dispute a charge" />
+            <property
+        name="cardTitle"
+        type="String"
+        label="Card title"
+        default="Card disputes"
+      />
+            <property
+        name="buttonLabel"
+        type="String"
+        label="Button label"
+        default="Dispute a charge"
+      />
         </targetConfig>
     </targetConfigs>
 </LightningComponentBundle>

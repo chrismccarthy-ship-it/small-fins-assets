@@ -201,6 +201,73 @@ private class FinDemoControllersTest {
   }
 
   @IsTest
+  static void resolvesMemberFromConversationLookups() {
+    Contact c = member();
+    Case cs = memberCase();
+    Id callId = cs.Id; // stands in for a VoiceCall or MessagingSession Id
+    Test.startTest();
+    FinDemoMemberContext.Ids viaContact = new FinDemoMemberContext.Ids();
+    viaContact.add(null);
+    viaContact.add(c.Id);
+    viaContact.add(cs.Id);
+    FinDemoMemberContext.Member fromContact = FinDemoMemberContext.fromIds(
+      callId,
+      viaContact
+    );
+    FinDemoMemberContext.Ids viaCase = new FinDemoMemberContext.Ids();
+    viaCase.add(cs.Id);
+    FinDemoMemberContext.Member fromCase = FinDemoMemberContext.fromIds(
+      callId,
+      viaCase
+    );
+    FinDemoMemberContext.Ids viaAccount = new FinDemoMemberContext.Ids();
+    viaAccount.add(c.AccountId);
+    viaAccount.add(c.AccountId);
+    FinDemoMemberContext.Member fromAccount = FinDemoMemberContext.fromIds(
+      callId,
+      viaAccount
+    );
+    FinDemoMemberContext.Member none = FinDemoMemberContext.fromIds(
+      callId,
+      new FinDemoMemberContext.Ids()
+    );
+    Test.stopTest();
+    Assert.areEqual(c.Id, fromContact.contactId, 'Contact lookup wins');
+    Assert.areEqual(cs.Id, fromContact.caseId, 'Linked Case kept for disputes');
+    Assert.areEqual(callId, fromContact.recordId, 'Page record kept');
+    Assert.areEqual(
+      c.Id,
+      fromCase.contactId,
+      'Case-only conversation resolves through the Case'
+    );
+    Assert.areEqual(c.AccountId, fromAccount.accountId, 'Account lookup kept');
+    Assert.isFalse(none.hasMember(), 'No lookups, no member');
+    Assert.isTrue(
+      FinDemoMemberContext.CONVERSATION_FIELDS.containsKey('VoiceCall') &&
+      FinDemoMemberContext.CONVERSATION_FIELDS.containsKey('MessagingSession'),
+      'Both conversation objects mapped'
+    );
+  }
+
+  /** Runs the real query path when the org has conversation records the test can see. */
+  @IsTest
+  static void resolvesConversationRecordTypes() {
+    for (
+      String objectName : FinDemoMemberContext.CONVERSATION_FIELDS.keySet()
+    ) {
+      if (!FinDemoSchema.hasObject(objectName)) {
+        continue;
+      }
+      Schema.SObjectType t = FinDemoSchema.getType(objectName);
+      // A well-formed Id that matches no row exercises the dynamic query and the empty result.
+      Id missing = Id.valueOf(t.getDescribe().getKeyPrefix() + '000000000000');
+      FinDemoMemberContext.Member m = FinDemoMemberContext.resolve(missing);
+      Assert.isFalse(m.hasMember(), objectName + ' with no row has no member');
+      Assert.areEqual(missing, m.recordId, 'Record id kept');
+    }
+  }
+
+  @IsTest
   static void loadsFinancialAccounts() {
     Test.startTest();
     FinDemoAccountsController.AccountsResult r = FinDemoAccountsController.getFinancialAccounts(

@@ -11,7 +11,13 @@ Five Lightning Web Components for a retail-banking service demo. A contact-cente
 | `finDemoOnboardingChecklist`                     | Progress ring plus tick-off list from `DocumentChecklistItem`, or from Tasks when the member has none | Task or checklist item Status                                          |
 | `finDemoUtils`                                   | Shared JS helpers (no UI)                                                                             | -                                                                      |
 
-All five target Case and Contact record pages. The member is resolved from the page record: Case to its Contact, Contact to itself, Person Account to its person Contact.
+All five target Case, Contact, Account, Voice Call and Messaging Session record pages. The member is resolved from the page record:
+
+- **Case**: its Contact. **Contact**: itself. **Person Account**: its person Contact. A business Account shows its accounts but no member card.
+- **Voice Call**: `Contact__c`, then `RelatedRecordId` (a Contact, Account or Case), then `Case__c`, then the messaging end user's Contact.
+- **Messaging Session**: `EndUserContactId`, then `Contact__c`, `EndUserAccountId`, `CaseId`, then the `MessagingEndUser` Contact.
+
+Only the lookup fields the org has are queried, so orgs without Service Cloud Voice or Messaging still deploy. When the call or session is linked to a Case, a dispute filed from it is attached to that Case.
 
 ## Org requirements
 
@@ -45,7 +51,7 @@ Demo and trial orgs often skip Apex tests during deploy, so run them separately 
 
 ## Place on pages
 
-In Lightning App Builder, open the Case and Contact record pages (use **Save As** if other demos share them) and add the five components. Useful properties:
+In Lightning App Builder, open the record pages you demo from (Case, Contact, Account, Voice Call or Messaging Session) (use **Save As** if other demos share them) and add the five components. Useful properties:
 
 - `finDemoTransactions`:
   - **Default transactions to show** = Card, Bank or All
@@ -58,6 +64,24 @@ In Lightning App Builder, open the Case and Contact record pages (use **Save As*
 - `finDemoOnboardingChecklist`: **Only items starting with** (for example `Application step:`), **Maximum items**
 - `finDemoMember360`: **Member label** (Member, Client, Customer)
 - `finDemoFinancialAccounts`: **Show data source column** (useful for SEs, usually off for customers)
+
+## Demo walkthrough: Lauren Bailey
+
+Lauren Bailey is the seeded demo member: 9 financial accounts, 28 card and 86 bank transactions, and a four-step onboarding checklist with the first step done. The story takes about five minutes.
+
+> "Before I say hello I can see who Lauren is, what she holds and what she has been doing. She says a charge is wrong, I dispute it in two clicks without leaving the page, and I can see where her onboarding stands."
+
+| #   | Do                                                       | What appears                                                                                                   | Say                                                                                                   |
+| --- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| 1   | Open Lauren's record and go to the Member tab            | Her Contact, Account, Case, live Voice Call or Messaging Session, wherever the components are placed           | "Lauren is calling in. Everything I need is already on screen."                                       |
+| 2   | Point at Member 360                                      | Photo, contact details, credit score, tier and the rollup of her balances and accounts                         | "Before I say hello I know who she is and how valuable the relationship is."                          |
+| 3   | Scroll to Financial accounts                             | All 9 accounts with current and available balances                                                             | "Checking, savings, cards and loans in one list. No swivel-chair to the core system."                 |
+| 4   | Filter Transactions                                      | Switch Source to Bank, set Type to Wire In, then back to All. Rows are newest first                            | "She asks about a wire. Two clicks and I have it."                                                    |
+| 5   | Lauren says a card charge is wrong: **Dispute a charge** | Pick the charge, choose a reason, add a line of detail, submit                                                 | "I never left her record. The dispute is filed and linked to this conversation."                      |
+| 6   | Show the result                                          | Transaction mode: the charge reads Disputed in Transactions. Case mode: a new child Case appears under Related | "The back office sees it immediately, with the reason and my notes."                                  |
+| 7   | Close on the Onboarding checklist                        | The ring shows 25%. Tick the next step and it moves to 50%                                                     | "She is a new member, so I can see where she is in onboarding and move her forward on the same call." |
+
+On a Voice Call or Messaging Session, link the conversation to Lauren first (Contact, or a Case of hers) so the components can find her. Reset afterwards, as below, so the next run starts clean.
 
 ## Reset after a demo
 

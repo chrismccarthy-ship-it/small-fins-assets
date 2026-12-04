@@ -1,9 +1,10 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
     <apiVersion>68.0</apiVersion>
     <isExposed>true</isExposed>
     <masterLabel>FinDemo Member 360</masterLabel>
-    <description>Member snapshot for Case and Contact pages: avatar, tier and risk badges, contact details, relationship totals and last contact.</description>
+    <description
+  >Member snapshot for Case, Contact, Account, Voice Call and Messaging Session pages: avatar, tier and risk badges, contact details, relationship totals and last contact.</description>
     <targets>
         <target>lightning__RecordPage</target>
     </targets>
@@ -12,9 +13,23 @@
             <objects>
                 <object>Case</object>
                 <object>Contact</object>
+                <object>Account</object>
+                <object>VoiceCall</object>
+                <object>MessagingSession</object>
             </objects>
-            <property name="cardTitle" type="String" label="Card title" default="Member 360" />
-            <property name="memberLabel" type="String" label="Member label" description="What the customer is called, for example Member or Client." default="Member" />
+            <property
+        name="cardTitle"
+        type="String"
+        label="Card title"
+        default="Member 360"
+      />
+            <property
+        name="memberLabel"
+        type="String"
+        label="Member label"
+        description="What the customer is called, for example Member or Client."
+        default="Member"
+      />
         </targetConfig>
     </targetConfigs>
 </LightningComponentBundle>

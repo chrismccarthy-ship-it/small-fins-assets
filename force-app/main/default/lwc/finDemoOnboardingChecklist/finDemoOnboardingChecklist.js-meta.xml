@@ -1,9 +1,10 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
     <apiVersion>68.0</apiVersion>
     <isExposed>true</isExposed>
     <masterLabel>FinDemo Onboarding Checklist</masterLabel>
-    <description>Progress ring and tick-off list for the member's document checklist items, or their tasks when the org has none.</description>
+    <description
+  >Progress ring and tick-off list for the member's document checklist items, or their tasks when the org has none.</description>
     <targets>
         <target>lightning__RecordPage</target>
     </targets>
@@ -12,10 +13,30 @@
             <objects>
                 <object>Case</object>
                 <object>Contact</object>
+                <object>Account</object>
+                <object>VoiceCall</object>
+                <object>MessagingSession</object>
             </objects>
-            <property name="cardTitle" type="String" label="Card title" default="Onboarding checklist" />
-            <property name="subjectFilter" type="String" label="Only items starting with" description="Optional subject prefix, for example Onboarding: or Application step:" />
-            <property name="maxItems" type="Integer" label="Maximum items" default="10" min="1" max="50" />
+            <property
+        name="cardTitle"
+        type="String"
+        label="Card title"
+        default="Onboarding checklist"
+      />
+            <property
+        name="subjectFilter"
+        type="String"
+        label="Only items starting with"
+        description="Optional subject prefix, for example Onboarding: or Application step:"
+      />
+            <property
+        name="maxItems"
+        type="Integer"
+        label="Maximum items"
+        default="10"
+        min="1"
+        max="50"
+      />
         </targetConfig>
     </targetConfigs>
 </LightningComponentBundle>
