@@ -16,7 +16,9 @@
  * commit it. BROWSER_EXE overrides the browser (default: Microsoft Edge).
  * Frames come from the Chrome DevTools screencast, so no Playwright video
  * build is needed. Captions and the cursor are drawn in the page; email
- * addresses are blurred on screen only.
+ * addresses are blurred and the org logo in the global header is hidden, on
+ * screen only. HIDE_WORDS (comma separated, e.g. HIDE_WORDS=Acme) strips
+ * those words from on-screen text, such as a branded quick action label.
  */
 const { chromium } = require("playwright-core");
 const fs = require("fs");
@@ -33,6 +35,7 @@ const DECOR = `
   const css = document.createElement('style');
   css.textContent = \`
     a[href^="mailto:"], lightning-formatted-email { filter: blur(6px) !important; }
+    .slds-global-header__logo { visibility: hidden !important; }
     #fd-cap { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 2147483647;
       max-width: 1000px; width: calc(100% - 120px); background: rgba(16,24,32,.92); color: #fff; border-radius: 14px;
       padding: 16px 24px; font: 500 22px/1.4 "Segoe UI", system-ui, sans-serif; box-shadow: 0 8px 30px rgba(0,0,0,.35);
@@ -66,6 +69,28 @@ async function hideBanners(page) {
       }
     });
   });
+}
+
+// Strips HIDE_WORDS from visible text, rechecking as panels render.
+async function hideWords(page) {
+  const words = (process.env.HIDE_WORDS || "")
+    .split(",")
+    .map((w) => w.trim())
+    .filter(Boolean);
+  if (!words.length) return;
+  await page.evaluate((list) => {
+    const esc = list.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    const re = new RegExp("\\b(" + esc.join("|") + ")\\b\\s*", "g");
+    const run = () => {
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n = w.nextNode(); n; n = w.nextNode()) {
+        re.lastIndex = 0;
+        if (re.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(re, "");
+      }
+    };
+    run();
+    setInterval(run, 400);
+  }, words);
 }
 
 async function caption(page, step, text) {
@@ -135,9 +160,15 @@ async function scrollTo(page, locator) {
   // Log in without recording, then reuse the session in a recorded context.
   const login = await browser.newContext({ viewport: VIEW });
   const lp = await login.newPage();
-  await lp.goto(fs.readFileSync("fd.txt", "utf8").trim(), { timeout: 90000 });
-  await lp.waitForURL(/lightning\.force\.com/, { timeout: 90000 });
-  const target = lp.url();
+  await lp.goto(fs.readFileSync("fd.txt", "utf8").trim(), {
+    timeout: 120000,
+    waitUntil: "commit"
+  });
+  await lp.waitForURL(/lightning\.force\.com\/lightning/, { timeout: 120000 });
+  // TARGET_PATH pins the app, e.g. /lightning/app/<console app Id>/r/Contact/<Id>/view; Lightning otherwise opens the last-used app.
+  const target = process.env.TARGET_PATH
+    ? new URL(lp.url()).origin + process.env.TARGET_PATH
+    : lp.url();
   const state = await login.storageState();
   await login.close();
 
@@ -172,9 +203,13 @@ async function scrollTo(page, locator) {
     });
   };
   const m360 = page.locator("c-fin-demo-member360").first();
-  await m360.waitFor({ timeout: 90000 });
+  await m360.waitFor({ timeout: 90000 }).catch(async (e) => {
+    await page.screenshot({ path: "fail.png" });
+    throw e;
+  });
   await page.waitForTimeout(6000);
   await page.evaluate(DECOR);
+  await hideWords(page);
   await hideBanners(page);
   await page.waitForTimeout(500);
   await startRec();
@@ -188,15 +223,46 @@ async function scrollTo(page, locator) {
   await page.waitForTimeout(4000);
   await snap(page, "open");
 
-  // 2. Member 360
-  await point(page, m360);
+  // 2. Customer 360 card: profile, then a tour of its sections
+  await point(page, m360.getByRole("heading", { name: "Profile" }));
   await caption(
     page,
-    "Member 360",
+    "Customer 360",
     '"Before I say hello I know who she is and how valuable the relationship is."'
   );
   await page.waitForTimeout(5000);
-  await snap(page, "m360");
+  await snap(page, "profile");
+  const tour = [
+    [
+      "Opportunities",
+      "Opportunities",
+      '"I can see what the bank is already working on with her."'
+    ],
+    [
+      "Marketing campaigns",
+      "Campaigns",
+      '"And which campaigns she has answered, so nobody pitches her twice."'
+    ],
+    [
+      "Web and portal engagement",
+      "Digital",
+      '"What she did online before she called: engagement is up, and she has been reading about refinancing and home equity."'
+    ],
+    [
+      "Trends, last 24 months",
+      "Trends",
+      '"Engagement, CSAT and NPS month over month, and how each has moved over two years."'
+    ]
+  ];
+  for (const [name, label, line] of tour) {
+    const head = m360.getByRole("button", { name }).first();
+    if (!(await head.count())) continue;
+    await scrollTo(page, head);
+    await point(page, head);
+    await caption(page, label, line);
+    await page.waitForTimeout(4500);
+    await snap(page, label.toLowerCase());
+  }
 
   // 3. Financial accounts
   const fa = page.locator("c-fin-demo-financial-accounts").first();

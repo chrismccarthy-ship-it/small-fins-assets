@@ -272,7 +272,7 @@ On a Voice Call or Messaging Session, link the conversation to Lauren first (Con
 ### Guide and video
 
 - [`docs/demo-guide.html`](docs/demo-guide.html): presenter guide with setup checklists, the seven steps (click, what appears, what to say), reset and fixes. Open it in a browser; checklist ticks are saved in that browser only.
-- [`docs/findemo-walkthrough.mp4`](docs/findemo-walkthrough.mp4): a 1:44 recording of the walkthrough on Lauren's Contact page, with captions. It was recorded before the configurable Customer 360 card, so the Member 360 card looks different from the current build.
+- [`docs/findemo-walkthrough.mp4`](docs/findemo-walkthrough.mp4): a 2:15 recording of the walkthrough on Lauren's Contact page, with captions, including a tour of the Customer 360 card's sections (profile, opportunities, campaigns, web and portal engagement, trends).
 - [`scripts/record-walkthrough.js`](scripts/record-walkthrough.js): re-records the video with Playwright. Usage is in the file header. It files a real dispute and ticks a real checklist step, so reset afterwards.
 
 ## Reset after a demo
