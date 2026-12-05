@@ -1,0 +1,347 @@
+// Configuration model for the finDemoMember360 Customer 360. Pure functions, unit tested.
+// Resolution order, lowest to highest priority: DEFAULT_CONFIG, Customer360_Config__mdt JSON, inline JSON property.
+
+const BLOCKED_KEYS = ['__proto__', 'constructor', 'prototype'];
+
+export const SECTION_IDS = ['profile', 'loans', 'opportunities', 'campaigns', 'engagement', 'trend'];
+
+export const DEFAULT_CONFIG = {
+    header: {
+        show: true,
+        imageMode: 'photo', // photo | logo | none
+        logoUrl: '', // image URL, /resource path or static resource name
+        photoUrl: '', // replaces the member photo when imageMode is photo
+        logoAlt: '',
+        showName: true,
+        nameLink: true,
+        showSubtitle: true,
+        showTier: true,
+        showRisk: true,
+        color: '',
+        background: ''
+    },
+    card: { title: '', iconName: 'standard:person_account' },
+    order: SECTION_IDS,
+    data: { sampleWhenEmpty: true, showSampleBadge: true },
+    sections: {
+        profile: {
+            show: true,
+            title: 'Profile',
+            collapsible: false,
+            expanded: true,
+            color: '',
+            heightPx: 0, // whole pixels; 0 or blank is auto
+            link: null,
+            columns: 4,
+            fields: {
+                phone: { show: true, label: 'Phone' },
+                email: { show: true, label: 'Email' },
+                creditScore: { show: true, label: 'Credit score' },
+                lastContact: { show: true, label: 'Last contact' },
+                deposits: { show: true, label: 'Deposits' },
+                lending: { show: true, label: 'Lending' },
+                products: { show: true, label: 'Products held' },
+                openCases: { show: true, label: 'Open cases' }
+            }
+        },
+        loans: {
+            show: false,
+            title: 'Loans',
+            collapsible: true,
+            expanded: false,
+            color: '',
+            heightPx: 0, // whole pixels; 0 or blank is auto
+            link: null,
+            innerTitle: 'Loans'
+        },
+        opportunities: {
+            show: true,
+            title: 'Opportunities',
+            collapsible: true,
+            expanded: true,
+            color: '',
+            heightPx: 0, // whole pixels; 0 or blank is auto
+            link: { show: true, label: 'View all', objectApiName: 'Opportunity' },
+            limit: 5,
+            openOnly: false,
+            recordLinks: true,
+            fields: {
+                name: { show: true, label: 'Opportunity' },
+                stage: { show: true, label: 'Stage' },
+                amount: { show: true, label: 'Amount' },
+                closeDate: { show: true, label: 'Close date' },
+                probability: { show: true, label: 'Probability' },
+                owner: { show: false, label: 'Owner' },
+                account: { show: false, label: 'Account' }
+            }
+        },
+        campaigns: {
+            show: true,
+            title: 'Marketing campaigns',
+            collapsible: true,
+            expanded: true,
+            color: '',
+            heightPx: 0, // whole pixels; 0 or blank is auto
+            link: { show: true, label: 'View all', objectApiName: 'Campaign' },
+            limit: 5,
+            recordLinks: true,
+            fields: {
+                name: { show: true, label: 'Campaign' },
+                type: { show: true, label: 'Type' },
+                campaignStatus: { show: false, label: 'Campaign status' },
+                memberStatus: { show: true, label: 'Member status' },
+                responded: { show: true, label: 'Response' },
+                startDate: { show: true, label: 'Started' }
+            }
+        },
+        engagement: {
+            show: true,
+            title: 'Web and portal engagement',
+            collapsible: true,
+            expanded: true,
+            color: '',
+            heightPx: 0, // whole pixels; 0 or blank is auto
+            link: null,
+            activityDays: 30,
+            // Typed-in values shown instead of live data. null means use the data.
+            // viewing is an array of page names or a comma-separated string.
+            overrides: { engagementRate: null, visits: null, viewing: null },
+            fields: {
+                engagementRate: { show: true, label: 'Engagement rate' },
+                visits: { show: true, label: '' }, // blank label becomes "Visits, last N days"
+                viewing: { show: true, label: 'Viewing' }
+            }
+        },
+        trend: {
+            show: true,
+            title: 'Trends, last 24 months',
+            collapsible: true,
+            expanded: true,
+            color: '',
+            heightPx: 0, // whole pixels; 0 or blank is auto
+            link: null,
+            months: 24,
+            scale: 'normalized', // normalized | shared
+            metrics: [
+                { key: 'engagement_rate', label: 'Engagement rate', unit: '%', decimals: 0, color: 'var(--slds-g-color-accent-1, #0b5cab)', show: true },
+                { key: 'csat', label: 'CSAT', unit: '/5', decimals: 1, color: 'var(--slds-g-color-success-1, #2e844a)', show: true },
+                { key: 'nps', label: 'NPS', unit: '', decimals: 0, color: 'var(--slds-g-color-warning-1, #dd7a01)', show: true },
+                { key: 'digital_logins', label: 'Digital logins', unit: '', decimals: 0, color: 'var(--slds-g-color-error-1, #ba0517)', show: false }
+            ]
+        }
+    }
+};
+
+function isPlainObject(v) {
+    return v !== null && typeof v === 'object' && !Array.isArray(v);
+}
+
+/** Deep merge. Objects merge, arrays and scalars replace. A boolean over an object with a `show` key means show. */
+export function mergeConfig(base, override) {
+    if (!isPlainObject(override)) {
+        return base;
+    }
+    const out = { ...base };
+    Object.keys(override).forEach((key) => {
+        if (BLOCKED_KEYS.includes(key)) {
+            return;
+        }
+        const next = override[key];
+        const prev = base ? base[key] : undefined;
+        if (isPlainObject(prev) && isPlainObject(next)) {
+            out[key] = mergeConfig(prev, next);
+        } else if (isPlainObject(prev) && typeof next === 'boolean' && 'show' in prev) {
+            out[key] = { ...prev, show: next };
+        } else if (next !== undefined) {
+            out[key] = next;
+        }
+    });
+    return out;
+}
+
+/** Parses JSON text. Returns { value, error }; blank text is not an error. */
+export function parseConfigJson(source) {
+    if (source === undefined || source === null || String(source).trim() === '') {
+        return { value: null, error: '' };
+    }
+    try {
+        const v = JSON.parse(source);
+        if (!isPlainObject(v)) {
+            return { value: null, error: 'Config JSON must be an object.' };
+        }
+        return { value: v, error: '' };
+    } catch (e) {
+        return { value: null, error: 'Config JSON is not valid: ' + e.message };
+    }
+}
+
+function cap(id) {
+    return id.charAt(0).toUpperCase() + id.slice(1);
+}
+
+function trimmed(v) {
+    return typeof v === 'string' && v.trim() ? v.trim() : '';
+}
+
+function positiveInt(v) {
+    const n = Number(v);
+    return v !== null && v !== undefined && v !== '' && Number.isFinite(n) && n >= 1 ? Math.floor(n) : null;
+}
+
+function numberOrNull(v) {
+    const n = Number(v);
+    return v !== null && v !== undefined && v !== '' && Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+/**
+ * Turns the Lightning App Builder properties of finDemoMember360 into a partial config.
+ * A property that is undefined, blank or invalid is left out so the default (or a lower layer) stands.
+ * Names: show<Section>, <section>Title, <section>Color, <section>HeightPx, opportunitiesLimit, campaignsLimit, trendMonths,
+ * engagementRateValue, visitsValue, viewingValue, trendEngagementRate, trendCsat, trendNps, imageUrl, imageType.
+ */
+export function propertiesToConfig(p) {
+    const props = p || {};
+    const out = { sections: {}, header: {} };
+    SECTION_IDS.forEach((id) => {
+        const s = {};
+        if (typeof props['show' + cap(id)] === 'boolean') {
+            s.show = props['show' + cap(id)];
+        }
+        if (trimmed(props[id + 'Title'])) {
+            s.title = trimmed(props[id + 'Title']);
+        }
+        if (trimmed(props[id + 'Color'])) {
+            s.color = trimmed(props[id + 'Color']);
+        }
+        if (positiveInt(props[id + 'HeightPx']) !== null) {
+            s.heightPx = positiveInt(props[id + 'HeightPx']);
+        }
+        if (Object.keys(s).length) {
+            out.sections[id] = s;
+        }
+    });
+    const limits = [
+        ['opportunities', 'limit', props.opportunitiesLimit],
+        ['campaigns', 'limit', props.campaignsLimit],
+        ['trend', 'months', props.trendMonths]
+    ];
+    limits.forEach(([id, key, v]) => {
+        if (positiveInt(v) !== null) {
+            out.sections[id] = { ...out.sections[id], [key]: positiveInt(v) };
+        }
+    });
+    const overrides = {};
+    if (numberOrNull(props.engagementRateValue) !== null) {
+        overrides.engagementRate = Math.min(100, numberOrNull(props.engagementRateValue));
+    }
+    if (numberOrNull(props.visitsValue) !== null) {
+        overrides.visits = Math.floor(numberOrNull(props.visitsValue));
+    }
+    if (trimmed(props.viewingValue)) {
+        overrides.viewing = trimmed(props.viewingValue);
+    }
+    if (Object.keys(overrides).length) {
+        out.sections.engagement = { ...out.sections.engagement, overrides };
+    }
+    const flags = { engagement_rate: props.trendEngagementRate, csat: props.trendCsat, nps: props.trendNps };
+    if (Object.values(flags).some((v) => typeof v === 'boolean')) {
+        const metrics = DEFAULT_CONFIG.sections.trend.metrics.map((m) =>
+            (typeof flags[m.key] === "boolean" ? { ...m, show: flags[m.key] } : m)
+        );
+        out.sections.trend = { ...out.sections.trend, metrics };
+    }
+    if (trimmed(props.imageUrl)) {
+        const photo = props.imageType === 'Photo';
+        out.header.imageMode = photo ? 'photo' : 'logo';
+        out.header[photo ? 'photoUrl' : 'logoUrl'] = trimmed(props.imageUrl);
+    }
+    return out;
+}
+
+/**
+ * Merges, lowest to highest priority: defaults, App Builder properties, the named config record,
+ * the inline JSON. Returns { config, errors }.
+ */
+export function resolveConfig(namedJson, inlineJson, props) {
+    const errors = [];
+    let cfg = props ? mergeConfig(DEFAULT_CONFIG, propertiesToConfig(props)) : DEFAULT_CONFIG;
+    [
+        ['Named config', namedJson],
+        ['Inline config', inlineJson]
+    ].forEach(([label, json]) => {
+        const r = parseConfigJson(json);
+        if (r.error) {
+            errors.push(label + ': ' + r.error);
+        } else if (r.value) {
+            cfg = mergeConfig(cfg, r.value);
+        }
+    });
+    return { config: cfg, errors };
+}
+
+const COLOR_RE =
+    /^(#[0-9a-f]{3,8}|(rgb|hsl)a?\([0-9.,%\s/a-z]+\)|var\(--[a-z0-9-]+(\s*,\s*[#a-z0-9.,%\s()-]+)?\)|[a-z]{3,24})$/i;
+
+/** Returns the color when it is a hex, rgb/hsl, SLDS hook (var(--...)) or color name; otherwise ''. */
+export function safeColor(value) {
+    if (typeof value !== 'string') {
+        return '';
+    }
+    const v = value.trim();
+    return v && v.length <= 120 && COLOR_RE.test(v) ? v : '';
+}
+
+/** https, root-relative and image data URLs, or a bare static resource name (becomes /resource/name). */
+export function safeImageUrl(value) {
+    if (typeof value !== 'string') {
+        return '';
+    }
+    const v = value.trim();
+    if (/^[A-Za-z][A-Za-z0-9_]{0,79}$/.test(v)) {
+        return `/resource/${v}`;
+    }
+    if (
+        /^https:\/\/\S+$/i.test(v) ||
+        /^\/(?!\/)\S*$/.test(v) ||
+        /^data:image\/(png|jpe?g|gif|webp|svg\+xml);base64,[a-z0-9+/=]+$/i.test(v)
+    ) {
+        return v;
+    }
+    return '';
+}
+
+/** Section ids in display order: the configured order first, then any left out. Unknown ids are dropped. */
+export function orderedSectionIds(config) {
+    const wanted = Array.isArray(config.order) ? config.order.filter((id) => SECTION_IDS.includes(id)) : [];
+    SECTION_IDS.forEach((id) => {
+        if (!wanted.includes(id)) {
+            wanted.push(id);
+        }
+    });
+    return Array.from(new Set(wanted));
+}
+
+/** Visible fields of a section as [{ key, label }], in the order they are declared in the defaults. */
+export function visibleFields(section) {
+    const fields = (section && section.fields) || {};
+    return Object.keys(fields)
+        .filter((k) => fields[k] && fields[k].show !== false)
+        .map((k) => ({ key: k, label: fields[k].label || '' }));
+}
+
+/** Request sent to Apex: only sections that need server data, and only when shown. */
+export function buildRequest(config) {
+    const s = config.sections;
+    const sections = ['opportunities', 'campaigns', 'engagement', 'trend'].filter((id) => s[id] && s[id].show !== false);
+    const metrics = ((s.trend && s.trend.metrics) || []).filter((m) => m && m.key && m.show !== false);
+    return {
+        sections,
+        opportunityLimit: Number(s.opportunities.limit) || 5,
+        openOpportunitiesOnly: s.opportunities.openOnly === true,
+        campaignLimit: Number(s.campaigns.limit) || 5,
+        months: Number(s.trend.months) || 24,
+        metricKeys: metrics.map((m) => m.key),
+        activityDays: Number(s.engagement.activityDays) || 30,
+        sampleWhenEmpty: config.data.sampleWhenEmpty !== false
+    };
+}

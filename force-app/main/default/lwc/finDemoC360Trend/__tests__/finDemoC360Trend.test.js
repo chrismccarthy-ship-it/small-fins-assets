@@ -1,0 +1,83 @@
+import { createElement } from 'lwc';
+import FinDemoC360Trend from 'c/finDemoC360Trend';
+
+// eslint-disable-next-line @lwc/lwc/no-async-operation
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+function months(n, fn) {
+    return Array.from({ length: n }, (_, i) => {
+        const d = new Date(Date.UTC(2025, i, 1));
+        return { period: d.toISOString().slice(0, 10), value: fn(i) };
+    });
+}
+
+const SERIES = [
+    { key: 'engagement_rate', label: 'Engagement rate', unit: '%', decimals: 0, color: '#0b5cab', points: months(24, (i) => 30 + i) },
+    { key: 'nps', label: 'NPS', unit: '', decimals: 0, color: 'var(--slds-g-color-warning-1)', points: months(24, (i) => -10 + i * 2) }
+];
+
+function mount(props) {
+    const el = createElement('c-fin-demo-c360-trend', { is: FinDemoC360Trend });
+    Object.assign(el, props);
+    document.body.appendChild(el);
+    return el;
+}
+
+describe('c-fin-demo-c360-trend', () => {
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+    });
+
+    it('draws one polyline per series with a point per month', async () => {
+        const el = mount({ series: SERIES });
+        await flush();
+        const lines = el.shadowRoot.querySelectorAll('polyline');
+        expect(lines).toHaveLength(2);
+        expect(lines[0].getAttribute('points').split(' ')).toHaveLength(24);
+        expect(el.shadowRoot.querySelectorAll('circle')).toHaveLength(48);
+        expect(el.shadowRoot.querySelector('svg').getAttribute('aria-label')).toContain('NPS');
+    });
+
+    it('draws unsafe colors with the default accent instead', async () => {
+        const el = mount({ series: [{ ...SERIES[0], color: 'red; fill: url(x)' }] });
+        await flush();
+        expect(el.shadowRoot.querySelector('polyline').getAttribute('style')).toContain('var(--slds-g-color-accent-1');
+    });
+
+    it('toggles a series from its chip', async () => {
+        const el = mount({ series: SERIES });
+        await flush();
+        const chip = el.shadowRoot.querySelector('button[data-key="nps"]');
+        expect(chip.getAttribute('aria-pressed')).toBe('true');
+        chip.click();
+        await flush();
+        expect(el.shadowRoot.querySelectorAll('polyline')).toHaveLength(1);
+        expect(el.shadowRoot.querySelector('button[data-key="nps"]').getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('shows latest value and change on each chip', async () => {
+        const el = mount({ series: SERIES });
+        await flush();
+        const text = el.shadowRoot.querySelector('button[data-key="engagement_rate"]').textContent;
+        expect(text).toContain('53%');
+        expect(text).toContain('+23 over range');
+    });
+
+    it('adds y axis labels only on a shared scale', async () => {
+        const el = mount({ series: SERIES, scale: 'shared' });
+        await flush();
+        expect(el.shadowRoot.querySelectorAll('text.tick').length).toBeGreaterThan(6);
+        expect(el.shadowRoot.querySelector('.note').textContent).toBe('');
+    });
+
+    it('survives a flat series and says so when empty', async () => {
+        const el = mount({ series: [{ key: 'a', label: 'A', points: months(3, () => 5) }] });
+        await flush();
+        expect(el.shadowRoot.querySelector('polyline').getAttribute('points')).not.toContain('NaN');
+        const empty = mount({ series: [] });
+        await flush();
+        expect(empty.shadowRoot.textContent).toContain('No trend data');
+    });
+});

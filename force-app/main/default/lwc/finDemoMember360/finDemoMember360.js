@@ -1,6 +1,9 @@
 import { LightningElement, api, wire } from 'lwc';
+import { NavigationMixin } from 'lightning/navigation';
 import { getRecord, getFieldValue } from 'lightning/uiRecordApi';
 import getMemberSummary from '@salesforce/apex/FinDemoMemberController.getMemberSummary';
+import getNamedConfig from '@salesforce/apex/FinDemoC360Controller.getConfig';
+import getC360Data from '@salesforce/apex/FinDemoC360Controller.getData';
 import NAME_FIELD from '@salesforce/schema/Contact.Name';
 import TITLE_FIELD from '@salesforce/schema/Contact.Title';
 import EMAIL_FIELD from '@salesforce/schema/Contact.Email';
@@ -15,6 +18,7 @@ import PICTURE_FIELD from '@salesforce/schema/Contact.ContactCardPicture__c';
 import PICTURE_ALT_FIELD from '@salesforce/schema/Contact.SDO_Cust360_Contact_Picture_URL__c';
 import ACCOUNT_NAME_FIELD from '@salesforce/schema/Contact.Account.Name';
 import { reduceError, riskFor, initialsFor, toTimestamp, DEFAULT_CURRENCY } from 'c/finDemoUtils';
+import { resolveConfig, buildRequest, orderedSectionIds, visibleFields, safeColor, safeImageUrl } from 'c/finDemoC360Config';
 
 const OPTIONAL_FIELDS = [
     TITLE_FIELD,
@@ -31,11 +35,55 @@ const OPTIONAL_FIELDS = [
     ACCOUNT_NAME_FIELD
 ];
 
-export default class FinDemoMember360 extends LightningElement {
+const SERVER_SECTIONS = ['opportunities', 'campaigns', 'engagement', 'trend'];
+
+export default class FinDemoMember360 extends NavigationMixin(LightningElement) {
     @api recordId;
     @api objectApiName;
     @api cardTitle = 'Member 360';
     @api memberLabel = 'Member';
+    /** Inline JSON config, highest priority. See the README for the schema. */
+    @api config;
+    /** DeveloperName of a Customer360_Config__mdt record, merged under the inline config. */
+    @api configName;
+
+    // Lightning App Builder properties. Undefined means "not set", so the default applies.
+    // Layered under the named and inline config, see propertiesToConfig.
+    @api showProfile;
+    @api showLoans;
+    @api showOpportunities;
+    @api showCampaigns;
+    @api showEngagement;
+    @api showTrend;
+    @api profileTitle;
+    @api loansTitle;
+    @api opportunitiesTitle;
+    @api campaignsTitle;
+    @api engagementTitle;
+    @api trendTitle;
+    @api profileColor;
+    @api loansColor;
+    @api opportunitiesColor;
+    @api campaignsColor;
+    @api engagementColor;
+    @api trendColor;
+    @api profileHeightPx;
+    @api loansHeightPx;
+    @api opportunitiesHeightPx;
+    @api campaignsHeightPx;
+    @api engagementHeightPx;
+    @api trendHeightPx;
+    @api opportunitiesLimit;
+    @api campaignsLimit;
+    @api trendMonths;
+    @api engagementRateValue;
+    @api visitsValue;
+    @api viewingValue;
+    @api trendEngagementRate;
+    @api trendCsat;
+    @api trendNps;
+    @api imageUrl;
+    @api imageType;
 
     summary;
     summaryError;
@@ -43,6 +91,76 @@ export default class FinDemoMember360 extends LightningElement {
     contact;
     contactError;
     currencyCode = DEFAULT_CURRENCY;
+
+    namedJson;
+    namedLoaded = false;
+    c360;
+    c360Error;
+    c360Loaded = false;
+    openState = {};
+    logoFailed = false;
+    _resolved;
+    _resolvedKey;
+
+    // ---- Config ----
+
+    get namedConfigParam() {
+        const n = this.configName ? String(this.configName).trim() : '';
+        return n || undefined;
+    }
+
+    @wire(getNamedConfig, { configName: '$namedConfigParam' })
+    wiredNamed({ data, error }) {
+        if (data !== undefined || error) {
+            this.namedJson = data || undefined;
+            this.namedLoaded = true;
+        }
+    }
+
+    get configReady() {
+        return !this.namedConfigParam || this.namedLoaded;
+    }
+
+    get resolved() {
+        const props = this.builderProps();
+        const key = `${this.namedJson}|${this.config}|${JSON.stringify(props)}`;
+        if (this._resolvedKey !== key) {
+            this._resolved = resolveConfig(this.namedJson, this.config, props);
+            this._resolvedKey = key;
+        }
+        return this._resolved;
+    }
+
+    builderProps() {
+        const names = [
+            'showProfile', 'showLoans', 'showOpportunities', 'showCampaigns', 'showEngagement', 'showTrend',
+            'profileTitle', 'loansTitle', 'opportunitiesTitle', 'campaignsTitle', 'engagementTitle', 'trendTitle',
+            'profileColor', 'loansColor', 'opportunitiesColor', 'campaignsColor', 'engagementColor', 'trendColor',
+            'profileHeightPx', 'loansHeightPx', 'opportunitiesHeightPx', 'campaignsHeightPx', 'engagementHeightPx', 'trendHeightPx',
+            'opportunitiesLimit', 'campaignsLimit', 'trendMonths',
+            'engagementRateValue', 'visitsValue', 'viewingValue',
+            'trendEngagementRate', 'trendCsat', 'trendNps', 'imageUrl', 'imageType'
+        ];
+        const out = {};
+        names.forEach((n) => {
+            out[n] = this[n];
+        });
+        return out;
+    }
+
+    get cfg() {
+        return this.resolved.config;
+    }
+
+    get configErrors() {
+        return this.resolved.errors;
+    }
+
+    get hasConfigErrors() {
+        return this.configErrors.length > 0;
+    }
+
+    // ---- Wires ----
 
     @wire(getMemberSummary, { recordId: '$recordId' })
     wiredSummary({ data, error }) {
@@ -73,12 +191,43 @@ export default class FinDemoMember360 extends LightningElement {
         }
     }
 
+    get requestJson() {
+        if (!this.configReady || !this.contactId) {
+            return undefined;
+        }
+        const req = buildRequest(this.cfg);
+        return req.sections.length ? JSON.stringify(req) : undefined;
+    }
+
+    @wire(getC360Data, { recordId: '$recordId', requestJson: '$requestJson' })
+    wiredC360({ data, error }) {
+        if (data) {
+            this.c360 = data;
+            this.c360Error = undefined;
+            this.c360Loaded = true;
+        } else if (error) {
+            this.c360 = undefined;
+            this.c360Error = error;
+            this.c360Loaded = true;
+        }
+    }
+
+    get c360Pending() {
+        return !!this.requestJson && !this.c360Loaded;
+    }
+
+    get c360ErrorMessage() {
+        return this.c360Error ? reduceError(this.c360Error) : '';
+    }
+
     field(f) {
         return this.contact ? getFieldValue(this.contact, f) : undefined;
     }
 
+    // ---- Card state ----
+
     get isLoading() {
-        return !this.summaryLoaded || (this.contactId && !this.contact && !this.contactError);
+        return !this.configReady || !this.summaryLoaded || (this.contactId && !this.contact && !this.contactError);
     }
 
     get errorMessage() {
@@ -98,8 +247,34 @@ export default class FinDemoMember360 extends LightningElement {
         return `No ${this.memberLabel.toLowerCase()} linked`;
     }
 
+    get resolvedCardTitle() {
+        return (this.cfg.card && this.cfg.card.title) || this.cardTitle;
+    }
+
+    get cardIcon() {
+        return (this.cfg.card && this.cfg.card.iconName) || 'standard:person_account';
+    }
+
+    // ---- Header ----
+
+    get header() {
+        return this.cfg.header;
+    }
+
+    get showHeader() {
+        return this.header.show !== false;
+    }
+
     get name() {
         return this.field(NAME_FIELD);
+    }
+
+    get showName() {
+        return this.header.showName !== false;
+    }
+
+    get nameIsLink() {
+        return this.header.nameLink !== false;
     }
 
     get initials() {
@@ -107,7 +282,35 @@ export default class FinDemoMember360 extends LightningElement {
     }
 
     get pictureUrl() {
-        return this.field(PICTURE_FIELD) || this.field(PICTURE_ALT_FIELD) || undefined;
+        return (
+            safeImageUrl(this.header.photoUrl) || this.field(PICTURE_FIELD) || this.field(PICTURE_ALT_FIELD) || undefined
+        );
+    }
+
+    get logoUrl() {
+        return safeImageUrl(this.header.logoUrl);
+    }
+
+    get showLogo() {
+        return this.header.imageMode === 'logo' && !!this.logoUrl && !this.logoFailed;
+    }
+
+    get showPhoto() {
+        return this.header.imageMode !== 'none' && !this.showLogo;
+    }
+
+    get logoAlt() {
+        return this.header.logoAlt || this.name || 'Logo';
+    }
+
+    handleLogoError() {
+        this.logoFailed = true;
+    }
+
+    get headerStyle() {
+        const bg = safeColor(this.header.background);
+        const fg = safeColor(this.header.color);
+        return [bg ? `--c360-header-bg: ${bg}` : '', fg ? `--c360-header-fg: ${fg}` : ''].filter(Boolean).join('; ');
     }
 
     get subtitle() {
@@ -116,6 +319,33 @@ export default class FinDemoMember360 extends LightningElement {
         const place = [city, state].filter(Boolean).join(', ');
         return [this.field(TITLE_FIELD), this.field(ACCOUNT_NAME_FIELD), place].filter(Boolean).join(' · ');
     }
+
+    get showSubtitle() {
+        return this.header.showSubtitle !== false && !!this.subtitle;
+    }
+
+    get risk() {
+        return this.header.showRisk === false ? null : riskFor(this.creditScore, this.field(CHURN_FIELD));
+    }
+
+    get riskClass() {
+        return this.risk ? this.risk.className : '';
+    }
+
+    get tierLabel() {
+        return this.header.showTier !== false && this.summary && this.summary.tier ? this.summary.tier : null;
+    }
+
+    get tierHelp() {
+        if (!this.summary || !this.summary.tier) {
+            return '';
+        }
+        return this.summary.tierSource === 'derived'
+            ? 'Demo tier derived from total deposit balances.'
+            : 'Tier from the account record.';
+    }
+
+    // ---- Values ----
 
     get phone() {
         return this.field(PHONE_FIELD) || this.field(MOBILE_FIELD);
@@ -131,27 +361,6 @@ export default class FinDemoMember360 extends LightningElement {
 
     get hasCreditScore() {
         return typeof this.creditScore === 'number';
-    }
-
-    get risk() {
-        return riskFor(this.creditScore, this.field(CHURN_FIELD));
-    }
-
-    get riskClass() {
-        return this.risk ? this.risk.className : '';
-    }
-
-    get tierLabel() {
-        return this.summary && this.summary.tier ? this.summary.tier : null;
-    }
-
-    get tierHelp() {
-        if (!this.summary || !this.summary.tier) {
-            return '';
-        }
-        return this.summary.tierSource === 'derived'
-            ? 'Demo tier derived from total deposit balances.'
-            : 'Tier from the account record.';
     }
 
     get lastContactValue() {
@@ -173,5 +382,302 @@ export default class FinDemoMember360 extends LightningElement {
 
     get openCaseCount() {
         return this.summary ? this.summary.openCaseCount : 0;
+    }
+
+    // ---- Sections ----
+
+    get sections() {
+        const cfg = this.cfg;
+        return orderedSectionIds(cfg)
+            .filter((id) => cfg.sections[id] && cfg.sections[id].show !== false)
+            .map((id) => this.buildSection(id, cfg.sections[id]));
+    }
+
+    buildSection(id, sec) {
+        const link = sec.link && sec.link.show !== false ? sec.link : null;
+        const collapsible = sec.collapsible === true;
+        const expanded = Object.prototype.hasOwnProperty.call(this.openState, id) ? this.openState[id] : sec.expanded !== false;
+        const base = {
+            id,
+            title: sec.title || id,
+            color: sec.color || '',
+            heightPx: Math.floor(Number(sec.heightPx)) > 0 ? Math.floor(Number(sec.heightPx)) : 0,
+            collapsible,
+            expanded: collapsible ? expanded : true,
+            linkLabel: link ? link.label || 'View all' : '',
+            isProfile: id === 'profile',
+            isLoans: id === 'loans',
+            isOpportunities: id === 'opportunities',
+            isCampaigns: id === 'campaigns',
+            isEngagement: id === 'engagement',
+            isTrend: id === 'trend',
+            showSample: false,
+            pending: false,
+            errorText: ''
+        };
+        if (SERVER_SECTIONS.includes(id)) {
+            base.pending = this.c360Pending;
+            base.errorText = this.c360ErrorMessage;
+        }
+        switch (id) {
+            case 'profile':
+                return { ...base, facts: this.profileFacts(sec) };
+            case 'loans':
+                return { ...base, innerTitle: sec.innerTitle || 'Loans', loansOpen: base.expanded };
+            case 'opportunities':
+                return { ...base, ...this.opportunityTable(sec) };
+            case 'campaigns':
+                return { ...base, ...this.campaignTable(sec) };
+            case 'engagement':
+                return { ...base, ...this.engagementView(sec) };
+            default:
+                return { ...base, ...this.trendView(sec) };
+        }
+    }
+
+    get hasSections() {
+        return this.sections.length > 0;
+    }
+
+    profileFacts(sec) {
+        const cols = Math.min(6, Math.max(1, Math.round(Number(sec.columns) || 4)));
+        const size = String(Math.max(1, Math.round(12 / cols)));
+        const defs = {
+            phone: { type: 'phone', value: this.phone, empty: 'Not on file' },
+            email: { type: 'email', value: this.email, empty: 'Not on file' },
+            creditScore: { type: 'number', value: this.hasCreditScore ? this.creditScore : null, empty: 'Not scored' },
+            lastContact: { type: 'reltime', value: this.lastContactValue, empty: 'No activity yet' },
+            deposits: { type: 'currency', value: this.depositTotal },
+            lending: { type: 'currency', value: this.lendingTotal },
+            products: { type: 'number', value: this.productCount },
+            openCases: { type: 'number', value: this.openCaseCount }
+        };
+        return visibleFields(sec)
+            .filter((f) => defs[f.key])
+            .map((f) => {
+                const d = defs[f.key];
+                const has = d.value !== undefined && d.value !== null && d.value !== '';
+                return {
+                    key: f.key,
+                    label: f.label,
+                    size,
+                    value: d.value,
+                    hasValue: has,
+                    emptyText: d.empty || '-',
+                    isPhone: d.type === 'phone',
+                    isEmail: d.type === 'email',
+                    isNumber: d.type === 'number',
+                    isReltime: d.type === 'reltime',
+                    isCurrency: d.type === 'currency'
+                };
+            });
+    }
+
+    static cell(key, label, type, value, extra) {
+        const has = value !== undefined && value !== null && value !== '';
+        return {
+            key,
+            label,
+            value,
+            hasValue: has,
+            isLink: type === 'link' && has,
+            isCurrency: type === 'currency' && has,
+            isDate: type === 'date' && has,
+            isPercent: type === 'percent' && has,
+            isBadge: type === 'badge' && has,
+            isText: !has || type === 'text',
+            url: extra && extra.recordId ? `/lightning/r/${extra.objectApiName}/${extra.recordId}/view` : undefined,
+            ...extra
+        };
+    }
+
+    opportunityTable(sec) {
+        const items = (this.c360 && this.c360.opportunities) || [];
+        const fields = visibleFields(sec).filter((f) => ['name', 'stage', 'amount', 'closeDate', 'probability', 'owner', 'account'].includes(f.key));
+        const links = sec.recordLinks !== false;
+        const C = FinDemoMember360.cell;
+        const rows = items.map((o) => ({
+            id: o.id,
+            cells: fields.map((f) => {
+                switch (f.key) {
+                    case 'name':
+                        return C(f.key, f.label, links ? 'link' : 'text', o.name, { recordId: o.id, objectApiName: 'Opportunity' });
+                    case 'stage':
+                        return C(f.key, f.label, 'text', o.stage);
+                    case 'amount':
+                        return C(f.key, f.label, 'currency', o.amount);
+                    case 'closeDate':
+                        return C(f.key, f.label, 'date', o.closeDate);
+                    case 'probability':
+                        return C(f.key, f.label, 'percent', o.probability);
+                    case 'owner':
+                        return C(f.key, f.label, 'text', o.ownerName);
+                    default:
+                        return C(f.key, f.label, 'text', o.accountName);
+                }
+            })
+        }));
+        const total = this.c360 ? this.c360.opportunityTotal : 0;
+        return {
+            columns: fields,
+            rows,
+            hasRows: rows.length > 0,
+            emptyText: sec.openOnly ? 'No open opportunities.' : 'No opportunities.',
+            moreText: total > rows.length ? `Showing ${rows.length} of ${total}` : ''
+        };
+    }
+
+    campaignTable(sec) {
+        const items = (this.c360 && this.c360.campaigns) || [];
+        const fields = visibleFields(sec).filter((f) => ['name', 'type', 'campaignStatus', 'memberStatus', 'responded', 'startDate'].includes(f.key));
+        const links = sec.recordLinks !== false;
+        const C = FinDemoMember360.cell;
+        const rows = items.map((c, i) => ({
+            id: `${c.id}-${i}`,
+            cells: fields.map((f) => {
+                switch (f.key) {
+                    case 'name':
+                        return C(f.key, f.label, links ? 'link' : 'text', c.name, { recordId: c.id, objectApiName: 'Campaign' });
+                    case 'type':
+                        return C(f.key, f.label, 'text', c.type);
+                    case 'campaignStatus':
+                        return C(f.key, f.label, 'text', c.campaignStatus);
+                    case 'memberStatus':
+                        return C(f.key, f.label, 'text', c.memberStatus);
+                    case 'responded':
+                        return C(f.key, f.label, 'badge', c.hasResponded ? 'Responded' : 'No response', {
+                            badgeClass: c.hasResponded ? 'slds-badge slds-theme_success' : 'slds-badge'
+                        });
+                    default:
+                        return C(f.key, f.label, 'date', c.startDate);
+                }
+            })
+        }));
+        const total = this.c360 ? this.c360.campaignTotal : 0;
+        return {
+            columns: fields,
+            rows,
+            hasRows: rows.length > 0,
+            emptyText: 'No campaign history.',
+            moreText: total > rows.length ? `Showing ${rows.length} of ${total}` : ''
+        };
+    }
+
+    engagementView(sec) {
+        const e = (this.c360 && this.c360.engagement) || null;
+        const days = Number(sec.activityDays) || 30;
+        const ov = sec.overrides || {};
+        const num = (v) => (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
+        const ovRate = num(ov.engagementRate);
+        const ovVisits = num(ov.visits);
+        let ovViewing = null;
+        if (Array.isArray(ov.viewing)) {
+            ovViewing = ov.viewing.map((p) => String(p).trim()).filter(Boolean);
+        } else if (typeof ov.viewing === 'string') {
+            ovViewing = ov.viewing.split(',').map((p) => p.trim()).filter(Boolean);
+        }
+        if (ovViewing && !ovViewing.length) {
+            ovViewing = null;
+        }
+        const pages = ovViewing || (e ? e.viewing : []);
+        const fields = visibleFields(sec).filter((f) => ['engagementRate', 'visits', 'viewing'].includes(f.key));
+        const rate = ovRate !== null ? ovRate : e ? e.engagementRate : null;
+        const tiles = fields.map((f) => ({
+            key: f.key,
+            label: f.label || (f.key === 'visits' ? `Visits, last ${days} days` : f.key),
+            isRate: f.key === 'engagementRate',
+            isVisits: f.key === 'visits',
+            isViewing: f.key === 'viewing',
+            rate,
+            hasRate: typeof rate === 'number',
+            visits: ovVisits !== null ? ovVisits : e ? e.visitsLastPeriod : 0,
+            pageViews: e && ovVisits === null ? e.pageViewsLastPeriod : 0,
+            hasPageViews: !!e && ovVisits === null,
+            viewing: pages.map((p, i) => ({ key: `${i}-${p}`, page: p })),
+            hasViewing: pages.length > 0
+        }));
+        const live = {
+            engagementRate: ovRate === null,
+            visits: ovVisits === null,
+            viewing: !ovViewing
+        };
+        const usesSample = fields.some((f) => live[f.key]);
+        const hasOverride = ovRate !== null || ovVisits !== null || !!ovViewing;
+        return {
+            tiles,
+            hasTiles: tiles.length > 0,
+            hasEngagement: !!e || hasOverride,
+            showSample: usesSample && this.sampleBadge(),
+            emptyText: 'No web or portal activity yet.'
+        };
+    }
+
+    trendView(sec) {
+        const byKey = new Map(((this.c360 && this.c360.series) || []).map((s) => [s.key, s]));
+        const series = (sec.metrics || [])
+            .filter((m) => m && m.key && m.show !== false && byKey.has(m.key))
+            .map((m) => ({
+                key: m.key,
+                label: m.label || m.key,
+                unit: m.unit || '',
+                decimals: m.decimals,
+                color: m.color,
+                points: byKey.get(m.key).points.map((p) => ({ period: p.period, value: p.value }))
+            }));
+        return { series, scale: sec.scale === 'shared' ? 'shared' : 'normalized', showSample: this.sampleBadge() };
+    }
+
+    sampleBadge() {
+        return !!(this.c360 && this.c360.isSample) && this.cfg.data.showSampleBadge !== false;
+    }
+
+    // ---- Events ----
+
+    handleToggle(event) {
+        const id = event.currentTarget.dataset.id;
+        this.openState = { ...this.openState, [id]: event.detail.open };
+    }
+
+    handleSectionLink(event) {
+        const sec = this.cfg.sections[event.currentTarget.dataset.id];
+        const link = sec && sec.link;
+        if (!link) {
+            return;
+        }
+        if (link.url) {
+            this[NavigationMixin.Navigate]({ type: 'standard__webPage', attributes: { url: link.url } });
+        } else if (link.target === 'contact' && this.contactId) {
+            this.navigateToRecord(this.contactId, 'Contact');
+        } else if (link.objectApiName) {
+            this[NavigationMixin.Navigate]({
+                type: 'standard__objectPage',
+                attributes: { objectApiName: link.objectApiName, actionName: 'list' },
+                state: { filterName: link.filterName || 'Recent' }
+            });
+        }
+    }
+
+    handleRecordLink(event) {
+        if (event.ctrlKey || event.metaKey || event.shiftKey) {
+            return; // let the browser open the href in a new tab
+        }
+        event.preventDefault();
+        const { recordId, objectApiName } = event.currentTarget.dataset;
+        this.navigateToRecord(recordId, objectApiName);
+    }
+
+    handleRowLink(event) {
+        this.navigateToRecord(event.detail.recordId, event.detail.objectApiName);
+    }
+
+    navigateToRecord(recordId, objectApiName) {
+        this[NavigationMixin.Navigate]({
+            type: 'standard__recordPage',
+            attributes: { recordId, objectApiName, actionName: 'view' }
+        });
+    }
+
+    get contactUrl() {
+        return this.contactId ? `/lightning/r/Contact/${this.contactId}/view` : '#';
     }
 }

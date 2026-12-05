@@ -1,0 +1,80 @@
+:host {
+    display: block;
+}
+
+/*
+ * --c360-accent is the section color from the config (hex, rgb, color name or an SLDS hook).
+ * It only tints the background; there is no accent border.
+ * The first background is the fallback for browsers without color-mix().
+ */
+.section {
+    --c360-accent: var(--slds-g-color-accent-1, #0b5cab);
+    --c360-surface: var(--slds-g-color-surface-container-1, #ffffff);
+    box-sizing: border-box;
+    padding: var(--slds-g-spacing-3, 0.75rem) var(--slds-g-spacing-4, 1rem);
+    margin-block-end: var(--slds-g-spacing-4, 1rem);
+    border-radius: var(--slds-g-radius-border-4, 1rem);
+    background: var(--slds-g-color-surface-container-2, #f3f3f3);
+    background: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--c360-accent) 14%, var(--c360-surface)) 0%,
+        color-mix(in srgb, var(--c360-accent) 4%, var(--c360-surface)) 100%
+    );
+    box-shadow: 0 var(--slds-g-sizing-border-1, 1px) var(--slds-g-sizing-border-2, 2px)
+        color-mix(in srgb, var(--c360-accent) 12%, transparent);
+}
+
+/* heightPx: header stays put, the body scrolls so every row stays reachable */
+.section-fixed {
+    display: flex;
+    flex-direction: column;
+}
+
+.section-fixed .body {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    overflow-y: auto;
+}
+
+.head {
+    display: flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    margin-block-end: var(--slds-g-spacing-2, 0.5rem);
+}
+
+.toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    color: inherit;
+    font: inherit;
+}
+
+.toggle:focus-visible {
+    outline: var(--slds-g-sizing-border-2, 2px) solid var(--slds-g-color-accent-1, #0b5cab);
+    outline-offset: var(--slds-g-spacing-1, 0.25rem);
+}
+
+.title {
+    font-size: var(--slds-g-font-scale-1, 1rem);
+    font-weight: var(--slds-g-font-weight-7, 700);
+    color: var(--slds-g-color-on-surface-1, #181818);
+    margin: 0;
+}
+
+.extra {
+    flex: 1;
+}
+
+.link {
+    font-size: var(--slds-g-font-scale-neg-1, 0.8125rem);
+}
+
+.body[hidden] {
+    display: none;
+}

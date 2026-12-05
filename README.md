@@ -65,6 +65,149 @@ In Lightning App Builder, open the record pages you demo from (Case, Contact, Ac
 - `finDemoMember360`: **Member label** (Member, Client, Customer)
 - `finDemoFinancialAccounts`: **Show data source column** (useful for SEs, usually off for customers)
 
+## Configurable Customer 360 (`finDemoMember360`)
+
+`finDemoMember360` is a config-driven Customer 360. With no config it renders the header, Profile, Opportunities, Marketing campaigns, Web and portal engagement and a 24-month Trends chart. The RM Loan List section is off until you turn it on. Everything below is optional.
+
+### Where config comes from
+
+Lowest to highest priority, merged key by key (objects merge, arrays and scalars replace):
+
+1. Built-in defaults (`DEFAULT_CONFIG` in `finDemoC360Config`).
+2. **App Builder properties** (next section). Untouched properties equal the defaults, so they change nothing.
+3. A `Customer360_Config__mdt` record, chosen with the **Config name** property (its DeveloperName). Use this for long configs and to reuse one config across pages.
+4. The **Config JSON (overrides)** property. Use this for quick per-page tweaks.
+
+Because JSON layers sit above the properties, a section set in JSON ignores the matching App Builder control. Leave JSON blank if you want the controls to win.
+
+`false` on any section or field is shorthand for `{ "show": false }`. Invalid JSON shows a small warning in the card and falls back to the lower layer.
+
+### App Builder properties
+
+Select the component in Lightning App Builder and use the properties pane. Defaults keep the original behavior.
+
+| Control                | Properties                                                                                                              | Default                  |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| Show a section         | `showProfile`, `showLoans`, `showOpportunities`, `showCampaigns`, `showEngagement`, `showTrend` (checkboxes)         | all on except Loans      |
+| Rename a section       | `profileTitle`, `loansTitle`, `opportunitiesTitle`, `campaignsTitle`, `engagementTitle`, `trendTitle`               | the current names        |
+| Section color          | `profileColor` ... `trendColor` (text)                                                                                  | blank = theme accent     |
+| Section height         | `profileHeightPx` ... `trendHeightPx` (whole pixels)                                                                      | blank or 0 = auto        |
+| Record limits          | `opportunitiesLimit` (1 to 50), `campaignsLimit` (1 to 50), `trendMonths` (1 to 36, data points per metric)             | 5, 5, 24                 |
+| Engagement values      | `engagementRateValue` (0 to 100), `visitsValue`, `viewingValue` (comma-separated pages)                                 | blank = live data        |
+| Trend series           | `trendEngagementRate`, `trendCsat`, `trendNps` (checkboxes)                                                             | all on                   |
+| Header picture or logo | `imageUrl` (https URL, `/resource/...` path or a static resource name), `imageType` (Logo or Photo)                       | blank = the member photo |
+| Card                   | `cardTitle`, `memberLabel`                                                                                              | Member 360, Member       |
+
+Notes and limits:
+
+- **Look.** Each section is a softly rounded card with a light gradient built from its color (`color-mix` of the color into the SLDS surface hook), a faint shadow and no accent border. With no color set it tints from `--slds-g-color-accent-1`. Every value uses an SLDS 2 styling hook with a light-mode fallback.
+- **Height.** `heightPx` sets the section height exactly (border-box, so it includes padding). The title row stays put and the body scrolls (`overflow-y: auto`) when content is taller. Blank, 0, negative or non-numeric means auto. A collapsed section drops the fixed height and shows only its title row.
+- **Colors are text, not a picker.** Lightning App Builder rejects the Color property type on record pages (the dry run failed on it), so each color is a text box. Enter a hex (`#0b5cab`), `rgb()`, a color name, or an SLDS hook such as `var(--slds-g-color-accent-1)`. Invalid values are ignored.
+- **Editable engagement values replace live data** for that tile, and the tile no longer counts as sample data. Blank returns it to live data. The Last click item was removed.
+- **Record limits** exist where the section lists records: opportunities, campaigns and trend months. Profile and engagement have no record list, and the RM Loan List sizes its own list.
+- **Image.** A bare name such as `acme_logo` becomes `/resource/acme_logo`. For a path inside a zipped static resource, enter the full `/resource/acme_logo/img/logo.png`. Logo keeps the image shape, Photo crops it to a circle. If the image is blank, unsafe or fails to load, the member photo is shown.
+- Properties that are not set (for example on a page saved before these controls existed) fall back to the defaults.
+
+### Schema
+
+```jsonc
+{
+  "card":   { "title": "", "iconName": "standard:person_account" },
+  "header": {
+    "show": true,
+    "imageMode": "photo",          // photo | logo | none
+    "logoUrl": "",                 // https URL, /resource/... path, static resource name or data:image URL. Anything else is ignored
+    "photoUrl": "",                // replaces the member photo when imageMode is photo
+    "logoAlt": "",
+    "showName": true, "nameLink": true, "showSubtitle": true,
+    "showTier": true, "showRisk": true,
+    "background": "", "color": ""  // hex, rgb(), hsl() or var(--slds-g-...) hook
+  },
+  "order": ["profile", "loans", "opportunities", "campaigns", "engagement", "trend"],
+  "data":  { "sampleWhenEmpty": true, "showSampleBadge": true },
+  "sections": {
+    "<id>": {                      // profile | loans | opportunities | campaigns | engagement | trend
+      "show": true,
+      "title": "Opportunities",
+      "collapsible": true, "expanded": true,   // expanded = starting state
+      "color": "",                              // section accent: tints the gradient background
+      "heightPx": 0,                            // whole pixels, 0 or blank = auto, body scrolls if taller
+      "link": { "show": true, "label": "View all", "objectApiName": "Opportunity" },
+      "fields": { "<field>": { "show": true, "label": "..." } }
+    }
+  }
+}
+```
+
+Section-specific keys:
+
+| Section         | Keys                                                                                                                                                   | Fields                                                                         |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `profile`       | `columns` (1 to 6)                                                                                                                                     | phone, email, creditScore, lastContact, deposits, lending, products, openCases |
+| `loans`         | `innerTitle` (title inside the embedded RM Loan List). The list loads only when the section is expanded                                                | none (RM Loan List draws its own)                                              |
+| `opportunities` | `limit` (1 to 50), `openOnly`, `recordLinks`                                                                                                           | name, stage, amount, closeDate, probability, owner, account                    |
+| `campaigns`     | `limit` (1 to 50), `recordLinks`                                                                                                                       | name, type, campaignStatus, memberStatus, responded, startDate                 |
+| `engagement`    | `activityDays` (1 to 365, default 30), `overrides`: `{ engagementRate, visits, viewing }` typed values shown instead of data                                                                                                                | engagementRate, visits (blank label becomes "Visits, last N days"), viewing |
+| `trend`         | `months` (1 to 36), `scale` (`normalized` or `shared`), `metrics`: `[{ key, label, unit, decimals, color, show }]`                                      | none                                                                           |
+
+- **Links.** A section `link` takes `objectApiName` (opens the Recent list), `url`, or `"target": "contact"` (opens the member). Record names in the Opportunity and Campaign tables link to the record unless `recordLinks` is `false`. The header name links to the Contact unless `header.nameLink` is `false`.
+- **Colors** are validated: hex, `rgb()/hsl()`, a color name, or `var(--slds-g-...)`. Anything else is dropped. Prefer SLDS styling hooks so the card follows the org theme.
+- **Trend metrics.** `key` matches `Member_Metric__c.Metric_Key__c`. Defaults: `engagement_rate`, `csat`, `nps` on, `digital_logins` off. Add any key you load data for. With `normalized` each metric is drawn against its own range (so CSAT 1 to 5 and NPS -100 to 100 share one chart); `shared` uses one y axis. Click a legend chip to hide a line.
+- **Logo.** Use `imageMode: "logo"` with `logoUrl` for commercial clients. An external https image host must be allowed in Setup > CSP Trusted Sites (img-src); a `/resource/<name>` static resource needs nothing. If the logo fails to load the photo is shown.
+
+### Example
+
+```json
+{
+  "card": { "title": "Client 360" },
+  "header": {
+    "imageMode": "logo",
+    "logoUrl": "/resource/acme_logo",
+    "logoAlt": "Acme Holdings",
+    "showRisk": false,
+    "background": "var(--slds-g-color-surface-container-2)"
+  },
+  "order": ["profile", "loans", "opportunities", "engagement", "trend", "campaigns"],
+  "sections": {
+    "profile": { "title": "Relationship", "color": "#0b5cab", "fields": { "creditScore": false, "email": { "label": "Primary email" } } },
+    "loans": { "show": true, "expanded": true, "title": "Commercial loans", "innerTitle": "Loans" },
+    "opportunities": { "title": "Pipeline", "openOnly": true, "limit": 8, "fields": { "owner": true, "probability": false } },
+    "campaigns": { "expanded": false },
+    "engagement": { "activityDays": 30, "overrides": { "visits": 12 }, "fields": { "viewing": { "label": "Browsing now" } } },
+    "trend": {
+      "title": "Last 24 months",
+      "scale": "shared",
+      "metrics": [
+        { "key": "engagement_rate", "label": "Engagement", "unit": "%", "color": "var(--slds-g-color-accent-1)" },
+        { "key": "nps", "label": "NPS", "show": true }
+      ]
+    }
+  },
+  "data": { "showSampleBadge": false }
+}
+```
+
+### Data behind the new sections
+
+| Section                  | Source                                                                                                                                                                               |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Opportunities            | `Opportunity` on the member's Account, or where the Contact has an `OpportunityContactRole`. Respects the user's access (`USER_MODE`).                                                |
+| Marketing campaigns      | `CampaignMember` rows for the member's Contact, with the Campaign name, type and status.                                                                                             |
+| Engagement and Trends    | `Member_Metric__c` (Contact__c, Metric_Key__c, Period__c, Value__c: one row per metric per month) and `Member_Web_Event__c` (Contact__c, Event_Type__c = Visit or Page View, Page__c, Occurred__c; Element__c is unused now that Last click is gone). |
+| Loans                    | The existing `rmLoanList` component (org-only, see below).                                                                                                                           |
+
+**Sample data.** When the member has no `Member_Metric__c` rows or no `Member_Web_Event__c` rows, Apex generates a deterministic sample from the Contact Id (same member, same chart every time) and the sections show a **Sample data** badge. Set `data.sampleWhenEmpty` to `false` to show empty states instead, or `data.showSampleBadge` to `false` to hide the badge. Load real rows to replace the sample automatically.
+
+**Permissions.** Assign the `FinDemo_Customer360_Data` permission set to users who should see or load engagement data. New custom fields are hidden by field-level security until a permission set grants them.
+
+### RM Loan List dependency
+
+The Loans section embeds `rmLoanList` as `<c-rm-loan-list>`. That component and its Apex (`RMLoanListController`, `RMLoanGateway`, `RMCaseResolver`, `Loan__c`) are **not in this repo**; they exist in the sdo1010 org. The repo therefore deploys only to orgs that already have `rmLoanList`. Retrieve it into this repo first, or into the target org, before deploying elsewhere. Jest uses a stub in `jest-mocks/c/rmLoanList.js`. `rmLoanList` draws its own card and does not read the config colors.
+
+### New metadata
+
+`FinDemoC360Controller` (+ test), `Customer360_Config__mdt` (+ a `Default` record), `Member_Metric__c`, `Member_Web_Event__c`, permission set `FinDemo_Customer360_Data`, and the LWCs `finDemoC360Config` (defaults, merge, validation), `finDemoC360Section`, `finDemoC360Rows` and `finDemoC360Trend` (plain SVG chart, no library).
+
 ## Demo walkthrough: Lauren Bailey
 
 Lauren Bailey is the seeded demo member: 9 financial accounts, 28 card and 86 bank transactions, and a four-step onboarding checklist with the first step done. The story takes about five minutes.

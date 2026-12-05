@@ -3,8 +3,7 @@
     <apiVersion>68.0</apiVersion>
     <isExposed>true</isExposed>
     <masterLabel>FinDemo Member 360</masterLabel>
-    <description
-  >Member snapshot for Case, Contact, Account, Voice Call and Messaging Session pages: avatar, tier and risk badges, contact details, relationship totals and last contact.</description>
+    <description>Configurable Customer 360: photo or logo header, profile, optional RM Loan List, opportunities, campaigns, web engagement and a 24-month trend chart. Set in App Builder or by config JSON.</description>
     <targets>
         <target>lightning__RecordPage</target>
     </targets>
@@ -21,6 +20,7 @@
         name="cardTitle"
         type="String"
         label="Card title"
+        description="Title of the card."
         default="Member 360"
       />
             <property
@@ -29,6 +29,248 @@
         label="Member label"
         description="What the customer is called, for example Member or Client."
         default="Member"
+      />
+            <property
+        name="imageUrl"
+        type="String"
+        label="Header image (URL or static resource name)"
+        description="https image URL, /resource/... path, or a static resource name. Leave blank to show the member photo."
+      />
+            <property
+        name="imageType"
+        type="String"
+        label="Header image style"
+        description="Logo keeps the image shape. Photo crops it to a circle like the member photo."
+        default="Logo"
+        datasource="Logo,Photo"
+      />
+            <property
+        name="showProfile"
+        type="Boolean"
+        label="Show Profile"
+        description="Show or hide the Profile section."
+        default="true"
+      />
+            <property
+        name="showLoans"
+        type="Boolean"
+        label="Show Loans (RM Loan List)"
+        description="Show or hide the Loans (RM Loan List) section."
+        default="false"
+      />
+            <property
+        name="showOpportunities"
+        type="Boolean"
+        label="Show Opportunities"
+        description="Show or hide the Opportunities section."
+        default="true"
+      />
+            <property
+        name="showCampaigns"
+        type="Boolean"
+        label="Show Marketing campaigns"
+        description="Show or hide the Marketing campaigns section."
+        default="true"
+      />
+            <property
+        name="showEngagement"
+        type="Boolean"
+        label="Show Web and portal engagement"
+        description="Show or hide the Web and portal engagement section."
+        default="true"
+      />
+            <property
+        name="showTrend"
+        type="Boolean"
+        label="Show Trends"
+        description="Show or hide the Trends section."
+        default="true"
+      />
+            <property
+        name="profileTitle"
+        type="String"
+        label="Profile: title"
+        description="Section name."
+        default="Profile"
+      />
+            <property
+        name="loansTitle"
+        type="String"
+        label="Loans (RM Loan List): title"
+        description="Section name."
+        default="Loans"
+      />
+            <property
+        name="opportunitiesTitle"
+        type="String"
+        label="Opportunities: title"
+        description="Section name."
+        default="Opportunities"
+      />
+            <property
+        name="campaignsTitle"
+        type="String"
+        label="Marketing campaigns: title"
+        description="Section name."
+        default="Marketing campaigns"
+      />
+            <property
+        name="engagementTitle"
+        type="String"
+        label="Web and portal engagement: title"
+        description="Section name."
+        default="Web and portal engagement"
+      />
+            <property
+        name="trendTitle"
+        type="String"
+        label="Trends: title"
+        description="Section name."
+        default="Trends, last 24 months"
+      />
+            <property
+        name="profileColor"
+        type="String"
+        label="Profile: color"
+        description="Accent color for the section border and title: hex such as #0b5cab, rgb(), a color name or an SLDS hook such as var(--slds-g-color-accent-1). Blank uses the theme accent."
+      />
+            <property
+        name="loansColor"
+        type="String"
+        label="Loans (RM Loan List): color"
+        description="Accent color for the section border and title: hex such as #0b5cab, rgb(), a color name or an SLDS hook such as var(--slds-g-color-accent-1). Blank uses the theme accent."
+      />
+            <property
+        name="opportunitiesColor"
+        type="String"
+        label="Opportunities: color"
+        description="Accent color for the section border and title: hex such as #0b5cab, rgb(), a color name or an SLDS hook such as var(--slds-g-color-accent-1). Blank uses the theme accent."
+      />
+            <property
+        name="campaignsColor"
+        type="String"
+        label="Marketing campaigns: color"
+        description="Accent color for the section border and title: hex such as #0b5cab, rgb(), a color name or an SLDS hook such as var(--slds-g-color-accent-1). Blank uses the theme accent."
+      />
+            <property
+        name="engagementColor"
+        type="String"
+        label="Web and portal engagement: color"
+        description="Accent color for the section border and title: hex such as #0b5cab, rgb(), a color name or an SLDS hook such as var(--slds-g-color-accent-1). Blank uses the theme accent."
+      />
+            <property
+        name="trendColor"
+        type="String"
+        label="Trends: color"
+        description="Accent color for the section border and title: hex such as #0b5cab, rgb(), a color name or an SLDS hook such as var(--slds-g-color-accent-1). Blank uses the theme accent."
+      />
+            <property
+        name="profileHeightPx"
+        type="Integer"
+        label="Profile: height (px)"
+        description="Fixed section height in whole pixels. Blank or 0 is automatic. Content scrolls inside when it is taller."
+      />
+            <property
+        name="loansHeightPx"
+        type="Integer"
+        label="Loans (RM Loan List): height (px)"
+        description="Fixed section height in whole pixels. Blank or 0 is automatic. Content scrolls inside when it is taller."
+      />
+            <property
+        name="opportunitiesHeightPx"
+        type="Integer"
+        label="Opportunities: height (px)"
+        description="Fixed section height in whole pixels. Blank or 0 is automatic. Content scrolls inside when it is taller."
+      />
+            <property
+        name="campaignsHeightPx"
+        type="Integer"
+        label="Marketing campaigns: height (px)"
+        description="Fixed section height in whole pixels. Blank or 0 is automatic. Content scrolls inside when it is taller."
+      />
+            <property
+        name="engagementHeightPx"
+        type="Integer"
+        label="Web and portal engagement: height (px)"
+        description="Fixed section height in whole pixels. Blank or 0 is automatic. Content scrolls inside when it is taller."
+      />
+            <property
+        name="trendHeightPx"
+        type="Integer"
+        label="Trends: height (px)"
+        description="Fixed section height in whole pixels. Blank or 0 is automatic. Content scrolls inside when it is taller."
+      />
+            <property
+        name="opportunitiesLimit"
+        type="Integer"
+        label="Opportunities: max records"
+        description="How many opportunities to load (1 to 50)."
+        default="5"
+      />
+            <property
+        name="campaignsLimit"
+        type="Integer"
+        label="Campaigns: max records"
+        description="How many campaign memberships to load (1 to 50)."
+        default="5"
+      />
+            <property
+        name="trendMonths"
+        type="Integer"
+        label="Trends: months of history"
+        description="Data points per metric, one per month (1 to 36)."
+        default="24"
+      />
+            <property
+        name="engagementRateValue"
+        type="Integer"
+        label="Engagement rate value (%)"
+        description="Type a value to show instead of live data. Leave blank to use data."
+      />
+            <property
+        name="visitsValue"
+        type="Integer"
+        label="Visits value"
+        description="Type a count to show instead of live data. Leave blank to use data."
+      />
+            <property
+        name="viewingValue"
+        type="String"
+        label="Viewing value"
+        description="Pages the member is viewing, comma separated. Leave blank to use data."
+      />
+            <property
+        name="trendEngagementRate"
+        type="Boolean"
+        label="Trends: include engagement rate"
+        description="Draw the engagement rate series."
+        default="true"
+      />
+            <property
+        name="trendCsat"
+        type="Boolean"
+        label="Trends: include CSAT"
+        description="Draw the CSAT series."
+        default="true"
+      />
+            <property
+        name="trendNps"
+        type="Boolean"
+        label="Trends: include NPS"
+        description="Draw the NPS series."
+        default="true"
+      />
+            <property
+        name="configName"
+        type="String"
+        label="Config name"
+        description="DeveloperName of a Customer 360 Config custom metadata record (optional). Overrides the properties above."
+      />
+            <property
+        name="config"
+        type="String"
+        label="Config JSON (overrides)"
+        description="Inline JSON that overrides everything above, for example {&quot;sections&quot;:{&quot;loans&quot;:{&quot;show&quot;:true}}}"
       />
         </targetConfig>
     </targetConfigs>

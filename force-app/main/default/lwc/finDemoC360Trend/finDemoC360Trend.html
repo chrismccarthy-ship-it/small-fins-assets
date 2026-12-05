@@ -1,0 +1,62 @@
+<template>
+    <template lwc:if={hasData}>
+        <div class="chips">
+            <template for:each={chips} for:item="c">
+                <button key={c.key} type="button" class={c.chipClass} aria-pressed={c.pressed} data-key={c.key} onclick={handleChip}>
+                    <span class="swatch" style={c.swatchStyle}></span>
+                    <span class="chip-label">{c.label}</span>
+                    <span class="chip-value">{c.latest}</span>
+                    <span class="chip-change">{c.change}</span>
+                </button>
+            </template>
+        </div>
+        <svg class="chart" viewBox={viewBox} role="img" aria-label={ariaLabel} preserveAspectRatio="xMidYMid meet">
+            <template for:each={chart.grid} for:item="g">
+                <line key={g.key} class="grid" x1={chart.left} x2={chart.right} y1={g.y} y2={g.y}></line>
+            </template>
+            <template for:each={chart.yTicks} for:item="t">
+                <text key={t.key} class="tick" x="4" y={t.y} dominant-baseline="middle">{t.label}</text>
+            </template>
+            <template for:each={chart.xLabels} for:item="l">
+                <text key={l.key} class="tick" x={l.x} y={chart.labelY} text-anchor="middle">{l.label}</text>
+            </template>
+            <template for:each={chart.lines} for:item="line">
+                <g key={line.key}>
+                    <polyline class="line" style={line.lineStyle} points={line.polyline}></polyline>
+                    <template for:each={line.dots} for:item="d">
+                        <circle key={d.key} class="dot" style={line.dotStyle} cx={d.cx} cy={d.cy} r={d.r}>
+                            <title>{d.title}</title>
+                        </circle>
+                    </template>
+                </g>
+            </template>
+        </svg>
+        <p class="note">{scaleNote}</p>
+        <table class="slds-assistive-text">
+            <caption>Trend summary</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Metric</th>
+                    <th scope="col">First</th>
+                    <th scope="col">Latest</th>
+                    <th scope="col">Min</th>
+                    <th scope="col">Max</th>
+                </tr>
+            </thead>
+            <tbody>
+                <template for:each={tableRows} for:item="r">
+                    <tr key={r.key}>
+                        <th scope="row">{r.label}</th>
+                        <td>{r.first}</td>
+                        <td>{r.last}</td>
+                        <td>{r.min}</td>
+                        <td>{r.max}</td>
+                    </tr>
+                </template>
+            </tbody>
+        </table>
+    </template>
+    <template lwc:else>
+        <p class="note">No trend data for this member.</p>
+    </template>
+</template>

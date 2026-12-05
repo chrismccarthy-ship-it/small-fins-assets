@@ -1,0 +1,22 @@
+<template>
+    <section class={sectionClass} style={sectionStyle}>
+        <header class="head">
+            <template lwc:if={collapsible}>
+                <button type="button" class="toggle" aria-expanded={ariaExpanded} onclick={handleToggle}>
+                    <lightning-icon icon-name={chevronIcon} size="x-small" alternative-text="" class="chevron"></lightning-icon>
+                    <span class="title">{title}</span>
+                </button>
+            </template>
+            <template lwc:else>
+                <h3 class="title static-title">{title}</h3>
+            </template>
+            <span class="extra"><slot name="badge"></slot></span>
+            <template lwc:if={hasLink}>
+                <a href="#" class="link" onclick={handleLink}>{linkLabel}</a>
+            </template>
+        </header>
+        <div class="body" hidden={isCollapsed}>
+            <slot></slot>
+        </div>
+    </section>
+</template>

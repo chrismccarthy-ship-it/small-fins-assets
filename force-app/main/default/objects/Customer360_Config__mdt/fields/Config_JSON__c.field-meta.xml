@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Config_JSON__c</fullName>
+    <label>Config JSON</label>
+    <description>Partial config object. Anything omitted falls back to the component defaults.</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <type>LongTextArea</type>
+    <length>100000</length>
+    <visibleLines>20</visibleLines>
+</CustomField>

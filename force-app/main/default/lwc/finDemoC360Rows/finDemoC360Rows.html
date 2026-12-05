@@ -1,0 +1,59 @@
+<template>
+    <template lwc:if={pending}>
+        <p class="muted">Loading...</p>
+    </template>
+    <template lwc:elseif={errorText}>
+        <p class="slds-text-color_error" role="alert">{errorText}</p>
+    </template>
+    <template lwc:elseif={hasColumns}>
+        <template lwc:if={hasRows}>
+            <div class="scroll">
+                <table class="rows">
+                    <thead>
+                        <tr>
+                            <template for:each={columns} for:item="c">
+                                <th key={c.key} scope="col">{c.label}</th>
+                            </template>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template for:each={rows} for:item="r">
+                            <tr key={r.id}>
+                                <template for:each={r.cells} for:item="cell">
+                                    <td key={cell.key} data-label={cell.label}>
+                                        <template lwc:if={cell.isLink}>
+                                            <a href={cell.url} data-record-id={cell.recordId} data-object-api-name={cell.objectApiName} onclick={handleLink}>{cell.value}</a>
+                                        </template>
+                                        <template lwc:elseif={cell.isCurrency}>
+                                            <lightning-formatted-number value={cell.value} format-style="currency" currency-code={currencyCode} maximum-fraction-digits="0"></lightning-formatted-number>
+                                        </template>
+                                        <template lwc:elseif={cell.isDate}>
+                                            <lightning-formatted-date-time value={cell.value} year="numeric" month="short" day="numeric" time-zone="UTC"></lightning-formatted-date-time>
+                                        </template>
+                                        <template lwc:elseif={cell.isPercent}>
+                                            <lightning-formatted-number value={cell.value} format-style="percent-fixed" maximum-fraction-digits="0"></lightning-formatted-number>
+                                        </template>
+                                        <template lwc:elseif={cell.isBadge}>
+                                            <span class={cell.badgeClass}>{cell.value}</span>
+                                        </template>
+                                        <template lwc:elseif={cell.hasValue}>{cell.value}</template>
+                                        <template lwc:else><span class="muted">-</span></template>
+                                    </td>
+                                </template>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+            <template lwc:if={moreText}>
+                <p class="muted more">{moreText}</p>
+            </template>
+        </template>
+        <template lwc:else>
+            <p class="muted">{emptyText}</p>
+        </template>
+    </template>
+    <template lwc:else>
+        <p class="muted">All fields are hidden for this section.</p>
+    </template>
+</template>

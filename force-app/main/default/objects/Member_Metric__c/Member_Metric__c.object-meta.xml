@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <description>Monthly value of one engagement or experience metric (engagement rate, CSAT, NPS) for a member. Feeds the Customer 360 trend graph.</description>
+    <label>Member Metric</label>
+    <pluralLabel>Member Metrics</pluralLabel>
+    <nameField>
+        <label>Metric Id</label>
+        <type>AutoNumber</type>
+        <displayFormat>MM-{00000}</displayFormat>
+        <startingNumber>1</startingNumber>
+    </nameField>
+    <sharingModel>ReadWrite</sharingModel>
+    <enableActivities>false</enableActivities>
+    <enableReports>true</enableReports>
+    <enableSearch>false</enableSearch>
+</CustomObject>

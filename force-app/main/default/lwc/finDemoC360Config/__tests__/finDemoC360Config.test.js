@@ -1,0 +1,153 @@
+import {
+    DEFAULT_CONFIG,
+    mergeConfig,
+    resolveConfig,
+    parseConfigJson,
+    safeColor,
+    safeImageUrl,
+    orderedSectionIds,
+    visibleFields,
+    buildRequest,
+    propertiesToConfig
+} from 'c/finDemoC360Config';
+
+describe('finDemoC360Config', () => {
+    it('has working defaults with no config', () => {
+        const { config, errors } = resolveConfig(undefined, undefined);
+        expect(errors).toEqual([]);
+        expect(config).toBe(DEFAULT_CONFIG);
+        expect(config.sections.loans.show).toBe(false);
+    });
+
+    it('deep merges objects and replaces arrays without mutating defaults', () => {
+        const merged = mergeConfig(DEFAULT_CONFIG, {
+            sections: { trend: { metrics: [{ key: 'nps' }] }, profile: { title: 'Snapshot' } }
+        });
+        expect(merged.sections.profile.title).toBe('Snapshot');
+        expect(merged.sections.profile.fields.phone.label).toBe('Phone');
+        expect(merged.sections.trend.metrics).toEqual([{ key: 'nps' }]);
+        expect(DEFAULT_CONFIG.sections.profile.title).toBe('Profile');
+    });
+
+    it('treats a boolean over a show-able object as show', () => {
+        const merged = mergeConfig(DEFAULT_CONFIG, { sections: { campaigns: false, profile: { fields: { email: false } } } });
+        expect(merged.sections.campaigns.show).toBe(false);
+        expect(merged.sections.campaigns.title).toBe('Marketing campaigns');
+        expect(merged.sections.profile.fields.email.show).toBe(false);
+    });
+
+    it('ignores prototype-polluting keys', () => {
+        const parsed = JSON.parse('{"__proto__":{"polluted":true},"sections":{"profile":{"__proto__":{"x":1}}}}');
+        mergeConfig(DEFAULT_CONFIG, parsed);
+        expect({}.polluted).toBeUndefined();
+        expect({}.x).toBeUndefined();
+    });
+
+    it('layers named then inline config and reports bad JSON', () => {
+        const r = resolveConfig('{"header":{"imageMode":"none"},"card":{"title":"A"}}', '{"card":{"title":"B"}}');
+        expect(r.config.header.imageMode).toBe('none');
+        expect(r.config.card.title).toBe('B');
+        const bad = resolveConfig('{oops', '[]');
+        expect(bad.errors).toHaveLength(2);
+        expect(bad.config).toBe(DEFAULT_CONFIG);
+        expect(parseConfigJson('  ').error).toBe('');
+    });
+
+    it('accepts safe colors and rejects anything that could escape a style value', () => {
+        ['#abc', '#aabbcc', 'rgb(1, 2, 3)', 'hsla(10 20% 30% / 0.5)', 'rebeccapurple', 'var(--slds-g-color-accent-1)', 'var(--x, #fff)'].forEach((c) =>
+            expect(safeColor(c)).toBe(c)
+        );
+        ['red; background: url(x)', 'url(http://x)', 'expression(1)', '', null, 5, 'var(--x); color: red'].forEach((c) => expect(safeColor(c)).toBe(''));
+    });
+
+    it('accepts https, root-relative and image data URLs only', () => {
+        expect(safeImageUrl('https://example.com/a.png')).toBe('https://example.com/a.png');
+        expect(safeImageUrl('/resource/acme_logo')).toBe('/resource/acme_logo');
+        expect(safeImageUrl('data:image/png;base64,AAAA')).toBe('data:image/png;base64,AAAA');
+        ['http://example.com/a.png', ['java', 'script:alert(1)'].join(''), '//evil.example/a.png', 'data:text/html;base64,AAAA', '', undefined].forEach((u) =>
+            expect(safeImageUrl(u)).toBe('')
+        );
+    });
+
+    it('orders sections: configured first, the rest after, unknown dropped', () => {
+        expect(orderedSectionIds({ order: ['trend', 'nope', 'profile'] })).toEqual(['trend', 'profile', 'loans', 'opportunities', 'campaigns', 'engagement']);
+        expect(orderedSectionIds({})).toEqual(['profile', 'loans', 'opportunities', 'campaigns', 'engagement', 'trend']);
+    });
+
+    it('lists visible fields with labels', () => {
+        const merged = mergeConfig(DEFAULT_CONFIG, { sections: { opportunities: { fields: { owner: true, amount: false } } } });
+        const keys = visibleFields(merged.sections.opportunities).map((f) => f.key);
+        expect(keys).toEqual(['name', 'stage', 'closeDate', 'probability', 'owner']);
+    });
+
+    it('builds the Apex request from shown sections and metrics', () => {
+        const req = buildRequest(DEFAULT_CONFIG);
+        expect(req.sections).toEqual(['opportunities', 'campaigns', 'engagement', 'trend']);
+        expect(req.metricKeys).toEqual(['engagement_rate', 'csat', 'nps']);
+        expect(req.months).toBe(24);
+        const slim = buildRequest(mergeConfig(DEFAULT_CONFIG, { sections: { trend: false, campaigns: false, opportunities: { limit: 10, openOnly: true } } }));
+        expect(slim.sections).toEqual(['opportunities', 'engagement']);
+        expect(slim.opportunityLimit).toBe(10);
+        expect(slim.openOpportunitiesOnly).toBe(true);
+    });
+
+    it('converts App Builder properties and skips unset, blank or invalid ones', () => {
+        expect(propertiesToConfig({})).toEqual({ sections: {}, header: {} });
+        const cfg = propertiesToConfig({
+            showLoans: true,
+            showTrend: false,
+            profileTitle: ' Snapshot ',
+            campaignsTitle: '  ',
+            trendColor: '#123456',
+            opportunitiesLimit: 0,
+            campaignsLimit: '7',
+            trendMonths: 12,
+            engagementRateValue: 140,
+            visitsValue: 3.7,
+            viewingValue: 'A, B',
+            trendNps: false,
+            imageUrl: 'acme_logo',
+            imageType: 'Logo'
+        });
+        expect(cfg.sections.loans).toEqual({ show: true });
+        expect(cfg.sections.trend.show).toBe(false);
+        expect(cfg.sections.trend.months).toBe(12);
+        expect(cfg.sections.trend.metrics.find((m) => m.key === 'nps').show).toBe(false);
+        expect(cfg.sections.trend.metrics.find((m) => m.key === 'csat').show).toBe(true);
+        expect(cfg.sections.profile.title).toBe('Snapshot');
+        expect(cfg.sections.campaigns).toEqual({ limit: 7 });
+        expect(cfg.sections.opportunities).toBeUndefined();
+        expect(cfg.sections.engagement.overrides).toEqual({ engagementRate: 100, visits: 3, viewing: 'A, B' });
+        expect(cfg.header).toEqual({ imageMode: 'logo', logoUrl: 'acme_logo' });
+    });
+
+    it('layers defaults, properties, named config, then inline config', () => {
+        const props = { profileTitle: 'P', opportunitiesTitle: 'P', campaignsTitle: 'P' };
+        const named = JSON.stringify({ sections: { opportunities: { title: 'N' }, campaigns: { title: 'N' } } });
+        const inline = JSON.stringify({ sections: { campaigns: { title: 'I' } } });
+        const r = resolveConfig(named, inline, props);
+        expect(r.config.sections.profile.title).toBe('P');
+        expect(r.config.sections.opportunities.title).toBe('N');
+        expect(r.config.sections.campaigns.title).toBe('I');
+    });
+
+    it('turns a bare static resource name into a /resource path', () => {
+        expect(safeImageUrl('acme_logo')).toBe('/resource/acme_logo');
+        expect(safeImageUrl('bad name')).toBe('');
+    });
+
+    it('reads per-section heights from properties and defaults them to auto', () => {
+        const cfg = propertiesToConfig({ profileHeightPx: '240', trendHeightPx: 0, campaignsHeightPx: -3, loansHeightPx: 99.9 });
+        expect(cfg.sections.profile.heightPx).toBe(240);
+        expect(cfg.sections.trend).toBeUndefined();
+        expect(cfg.sections.campaigns).toBeUndefined();
+        expect(cfg.sections.loans.heightPx).toBe(99);
+        ['profile', 'loans', 'opportunities', 'campaigns', 'engagement', 'trend'].forEach((id) =>
+            expect(DEFAULT_CONFIG.sections[id].heightPx).toBe(0)
+        );
+    });
+
+    it('has no Last click field', () => {
+        expect(DEFAULT_CONFIG.sections.engagement.fields.lastClick).toBeUndefined();
+    });
+});

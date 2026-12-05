@@ -6,10 +6,29 @@
     min-height: var(--slds-g-sizing-10, 4rem);
 }
 
+/* --c360-header-bg and --c360-header-fg come from header.background and header.color in the config */
 .header {
-    padding-block-end: var(--slds-g-spacing-3, 0.75rem);
+    padding: var(--slds-g-spacing-3, 0.75rem);
+    margin-block-end: var(--slds-g-spacing-4, 1rem);
     border-block-end: var(--slds-g-sizing-border-1, 1px) solid var(--slds-g-color-border-1, #e5e5e5);
-    margin-block-end: var(--slds-g-spacing-3, 0.75rem);
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+    background: var(--c360-header-bg, transparent);
+    color: var(--c360-header-fg, inherit);
+}
+
+.header-sub {
+    color: var(--c360-header-fg, var(--slds-g-color-on-surface-2, #5c5c5c));
+}
+
+.header-name a {
+    color: inherit;
+}
+
+.logo {
+    display: block;
+    max-block-size: var(--slds-g-sizing-9, 3.5rem);
+    max-inline-size: var(--slds-g-sizing-11, 8rem);
+    object-fit: contain;
 }
 
 .badges {
@@ -20,6 +39,41 @@
     margin-block-start: var(--slds-g-spacing-2, 0.5rem);
 }
 
+.config-warning {
+    padding: var(--slds-g-spacing-2, 0.5rem) var(--slds-g-spacing-3, 0.75rem);
+    margin-block-end: var(--slds-g-spacing-3, 0.75rem);
+    border-radius: var(--slds-g-radius-border-2, 0.5rem);
+    background: var(--slds-g-color-warning-container-1, #fef1d6);
+    color: var(--slds-g-color-on-warning-container-1, #5c3a00);
+    font-size: var(--slds-g-font-scale-neg-1, 0.8125rem);
+}
+
+.config-warning p {
+    margin: 0;
+}
+
+.fact-label {
+    color: var(--slds-g-color-on-surface-2, #5c5c5c);
+}
+
 .value {
     margin-block-end: var(--slds-g-spacing-3, 0.75rem);
+}
+
+.metric {
+    font-size: var(--slds-g-font-scale-3, 1.5rem);
+    font-weight: var(--slds-g-font-weight-7, 700);
+    line-height: 1.2;
+    margin-block-end: var(--slds-g-spacing-1, 0.25rem);
+}
+
+.viewing {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.muted {
+    margin: 0;
+    color: var(--slds-g-color-on-surface-2, #5c5c5c);
 }
