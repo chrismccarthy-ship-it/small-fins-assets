@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      body {
+        margin: 0;
+      }
+      img {
+        max-width: 100%;
+      }
+    </style>
+    <title>FinDemo Demo Guide</title>
+    <meta name="claude:viewport-fit-sides" content="cover" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
+    />
+    <style>
+      /* Layout: one reading column. Prep checklist, then numbered demo steps (each: Click / You see / Say), then reset and fixes. */
+      :root {
+        --bg: #f6f8fa;
+        --surface: #ffffff;
+        --ink: #15202b;
+        --muted: #56636f;
+        --line: #cfd8e0;
+        --accent: #0b5cad;
+        --accent-soft: #e6effa;
+        --accent-ink: #083f78;
+        --ok: #0f6e56;
+        --ok-soft: #e1f5ee;
+        --warn: #8a5a00;
+        --warn-soft: #fbf1dc;
+        --node: #eef2f5;
+        --sans:
+          "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+        --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          color-scheme: dark;
+          --bg: #0f151b;
+          --surface: #161e26;
+          --ink: #e4eaf0;
+          --muted: #9aa7b3;
+          --line: #2c3a46;
+          --accent: #6fa8e8;
+          --accent-soft: #132a44;
+          --accent-ink: #c6dcf5;
+          --ok: #5dcaa5;
+          --ok-soft: #0c3329;
+          --warn: #f0c46a;
+          --warn-soft: #3a2b0c;
+          --node: #1d2731;
+        }
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #0f151b;
+        --surface: #161e26;
+        --ink: #e4eaf0;
+        --muted: #9aa7b3;
+        --line: #2c3a46;
+        --accent: #6fa8e8;
+        --accent-soft: #132a44;
+        --accent-ink: #c6dcf5;
+        --ok: #5dcaa5;
+        --ok-soft: #0c3329;
+        --warn: #f0c46a;
+        --warn-soft: #3a2b0c;
+        --node: #1d2731;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: 16px;
+        line-height: 1.6;
+        padding-left: max(16px, env(safe-area-inset-left, 0px));
+        padding-right: max(16px, env(safe-area-inset-right, 0px));
+        padding-block: 40px 64px;
+      }
+      main {
+        max-width: 860px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 48px;
+      }
+      h1,
+      h2,
+      h3 {
+        text-wrap: balance;
+        margin: 0;
+        line-height: 1.25;
+      }
+      h1 {
+        font-size: 34px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      h2 {
+        font-size: 22px;
+        font-weight: 600;
+      }
+      h3 {
+        font-size: 17px;
+        font-weight: 600;
+      }
+      p {
+        margin: 0;
+        max-width: 66ch;
+      }
+      ul,
+      ol {
+        margin: 0;
+      }
+      .eyebrow {
+        font-family: var(--mono);
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      header {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .lede {
+        color: var(--muted);
+        font-size: 18px;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .chip {
+        font-family: var(--mono);
+        font-size: 12px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: var(--node);
+        color: var(--muted);
+      }
+      section {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .quote {
+        border-left: 3px solid var(--accent);
+        padding: 4px 0 4px 16px;
+        font-size: 17px;
+        max-width: 66ch;
+      }
+      code {
+        font-family: var(--mono);
+        font-size: 0.88em;
+        background: var(--node);
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      .check {
+        list-style: none;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .check li {
+        display: grid;
+        grid-template-columns: 22px 1fr;
+        gap: 10px;
+        align-items: start;
+      }
+      .check input {
+        width: 18px;
+        height: 18px;
+        margin-top: 4px;
+        accent-color: var(--accent);
+      }
+      .check label {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        cursor: pointer;
+      }
+      .check .hint {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .check input:checked + label b {
+        text-decoration: line-through;
+        color: var(--muted);
+      }
+      .check input:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 18px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .tw {
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--surface);
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14px;
+        min-width: 560px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        font-weight: 600;
+        font-size: 12px;
+        font-family: var(--mono);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      .steps {
+        list-style: none;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        counter-reset: s;
+      }
+      .step {
+        counter-increment: s;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 18px 20px 18px 64px;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .step::before {
+        content: counter(s);
+        position: absolute;
+        left: 20px;
+        top: 18px;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--accent-soft);
+        color: var(--accent-ink);
+        font-family: var(--mono);
+        font-size: 13px;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .step .time {
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 400;
+        margin-left: 8px;
+      }
+      .rows {
+        display: grid;
+        grid-template-columns: 80px 1fr;
+        gap: 6px 14px;
+        font-size: 15px;
+      }
+      .rows dt {
+        font-family: var(--mono);
+        font-size: 12px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+        padding-top: 3px;
+      }
+      .rows dd {
+        margin: 0;
+      }
+      .rows dd.say {
+        font-style: italic;
+      }
+      .tip {
+        font-size: 14px;
+        background: var(--warn-soft);
+        color: var(--ink);
+        border-radius: 8px;
+        padding: 8px 12px;
+      }
+      .tip b {
+        color: var(--warn);
+      }
+      .ok {
+        font-size: 14px;
+        background: var(--ok-soft);
+        border-radius: 8px;
+        padding: 8px 12px;
+      }
+      .ok b {
+        color: var(--ok);
+      }
+      pre {
+        margin: 0;
+        font-family: var(--mono);
+        font-size: 13px;
+        background: var(--node);
+        border-radius: 8px;
+        padding: 12px 14px;
+        overflow-x: auto;
+      }
+      .note {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      a {
+        color: var(--accent);
+      }
+      a:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      @media (max-width: 520px) {
+        .step {
+          padding-left: 20px;
+          padding-top: 56px;
+        }
+        .rows {
+          grid-template-columns: 1fr;
+        }
+        .rows dt {
+          padding-top: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="eyebrow">Retail banking service demo · Presenter guide</div>
+        <h1>FinDemo Demo Guide</h1>
+        <p class="lede">
+          Everything you need to run the member-servicing demo with Lauren
+          Bailey: what to set up once, what to click in order, what to say, and
+          how to reset for the next run.
+        </p>
+        <div class="meta">
+          <span class="chip">About 5 minutes</span
+          ><span class="chip">Service rep persona</span
+          ><span class="chip">Salesforce demo org</span>
+        </div>
+      </header>
+
+      <section>
+        <h2>The story</h2>
+        <p>
+          A contact-center rep takes a call from Lauren, a new member. Without
+          leaving her record, the rep sees who she is and what she holds, finds
+          a transaction she asks about, files a dispute on a card charge she
+          doesn't recognize, and moves her onboarding forward.
+        </p>
+        <p class="quote">
+          "Before I say hello I can see who Lauren is, what she holds and what
+          she has been doing. She says a charge is wrong, I dispute it in two
+          clicks without leaving the page, and I can see where her onboarding
+          stands."
+        </p>
+      </section>
+
+      <section>
+        <h2>Before the demo</h2>
+        <p>
+          Do this once per org, then the quick check before each run. Ticks are
+          saved in this browser only.
+        </p>
+        <div class="panel">
+          <h3>Once per org</h3>
+          <ul class="check" data-group="once">
+            <li>
+              <input type="checkbox" id="o1" /><label for="o1"
+                ><b>Deploy the components</b
+                ><span class="hint"
+                  >From the small-fins-assets repo. Target the org by full
+                  username and run the Apex tests separately, since demo orgs
+                  skip them on deploy.</span
+                ></label
+              >
+            </li>
+            <li>
+              <input type="checkbox" id="o2" /><label for="o2"
+                ><b>Place them on the page you will demo from</b
+                ><span class="hint"
+                  >In App Builder, add a Member tab with Member 360,
+                  Transactions and Financial accounts. Put the Onboarding
+                  checklist and Dispute a charge in the side column. See "Where
+                  to run it" below.</span
+                ></label
+              >
+            </li>
+            <li>
+              <input type="checkbox" id="o3" /><label for="o3"
+                ><b>Check the data access permission set</b
+                ><span class="hint"
+                  >In orgs where the financial objects were added for this demo,
+                  the presenter needs the FinDemo data access permission set, or
+                  the accounts and transactions cards come up empty.</span
+                ></label
+              >
+            </li>
+            <li>
+              <input type="checkbox" id="o4" /><label for="o4"
+                ><b>Seed Lauren's checklist</b
+                ><span class="hint"
+                  >Four Tasks whose subjects start with
+                  <code>Application step:</code>, one Completed. Set the
+                  checklist's "Only items starting with" property to the same
+                  prefix.</span
+                ></label
+              >
+            </li>
+            <li>
+              <input type="checkbox" id="o5" /><label for="o5"
+                ><b>Take a reset baseline while the org is clean</b
+                ><span class="hint"
+                  ><code
+                    >.\scripts\reset-disputes.ps1 -Username &lt;your org
+                    username&gt; -Snapshot</code
+                  ></span
+                ></label
+              >
+            </li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3>Before each run</h3>
+          <ul class="check" data-group="each">
+            <li>
+              <input type="checkbox" id="e1" /><label for="e1"
+                ><b>Open Lauren's record in the Service Console</b
+                ><span class="hint"
+                  >Close other tabs so the console starts clean.</span
+                ></label
+              >
+            </li>
+            <li>
+              <input type="checkbox" id="e2" /><label for="e2"
+                ><b>Confirm the checklist ring reads 25%</b
+                ><span class="hint"
+                  >If it reads higher, untick the extra steps by hand.</span
+                ></label
+              >
+            </li>
+            <li>
+              <input type="checkbox" id="e3" /><label for="e3"
+                ><b>Pick the charge you will dispute</b
+                ><span class="hint"
+                  >Any Posted or Pending card charge. Disputed, declined and
+                  reversed charges are not offered.</span
+                ></label
+              >
+            </li>
+            <li>
+              <input type="checkbox" id="e4" /><label for="e4"
+                ><b
+                  >On a voice call or messaging session, link it to Lauren
+                  first</b
+                ><span class="hint"
+                  >Set the Contact (or a Case of hers) on the call or session
+                  before you start.</span
+                ></label
+              >
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section>
+        <h2>Where to run it</h2>
+        <p>
+          The components work on five record pages. Each one finds Lauren from
+          the record you open, so pick the surface that fits the audience.
+        </p>
+        <div class="tw">
+          <table>
+            <thead>
+              <tr>
+                <th>Open</th>
+                <th>How Lauren is found</th>
+                <th>Best for</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Contact</td>
+                <td>The record is Lauren</td>
+                <td>The simplest run. No setup beyond placement.</td>
+              </tr>
+              <tr>
+                <td>Case</td>
+                <td>The Case's Contact. Disputes attach to this Case.</td>
+                <td>"A case came in" stories and case-linked disputes.</td>
+              </tr>
+              <tr>
+                <td>Account</td>
+                <td>
+                  Her Person Account. A business account shows accounts only, no
+                  member card.
+                </td>
+                <td>Relationship-manager or household views.</td>
+              </tr>
+              <tr>
+                <td>Voice Call</td>
+                <td>
+                  The call's Contact, its related record (Contact, Account or
+                  Case), or its Case
+                </td>
+                <td>A phone call opening: "Lauren is calling in."</td>
+              </tr>
+              <tr>
+                <td>Messaging Session</td>
+                <td>
+                  The session's end-user Contact, its Account, or its Case
+                </td>
+                <td>Chat or SMS service stories.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">
+          If the call or session is linked to a Case, a dispute filed from it is
+          attached to that Case.
+        </p>
+      </section>
+
+      <section>
+        <h2>Demo steps</h2>
+        <ol class="steps">
+          <li class="step">
+            <h3>Open Lauren's record<span class="time">0:00</span></h3>
+            <dl class="rows">
+              <dt>Click</dt>
+              <dd>
+                Her Contact, Case, voice call or messaging session in the
+                console, then the <b>Member</b> tab.
+              </dd>
+              <dt>You see</dt>
+              <dd>
+                Member 360 at the top, Transactions and Financial accounts
+                below, the checklist and dispute card in the side column.
+              </dd>
+              <dt>Say</dt>
+              <dd class="say">
+                "Lauren is calling in. Everything I need is already on screen."
+              </dd>
+            </dl>
+          </li>
+          <li class="step">
+            <h3>Introduce her with Member 360<span class="time">0:30</span></h3>
+            <dl class="rows">
+              <dt>Click</dt>
+              <dd>Nothing. Point at the card.</dd>
+              <dt>You see</dt>
+              <dd>
+                Photo, contact details, credit score, tier and risk badges,
+                total deposits and lending, and last contact.
+              </dd>
+              <dt>Say</dt>
+              <dd class="say">
+                "Before I say hello I know who she is and how valuable the
+                relationship is."
+              </dd>
+            </dl>
+          </li>
+          <li class="step">
+            <h3>Show what she holds<span class="time">1:00</span></h3>
+            <dl class="rows">
+              <dt>Click</dt>
+              <dd>
+                Scroll to <b>Financial accounts</b>. Click an account name if
+                you want to open it.
+              </dd>
+              <dt>You see</dt>
+              <dd>
+                All 9 of her accounts with type, status, current and available
+                balance.
+              </dd>
+              <dt>Say</dt>
+              <dd class="say">
+                "Checking, savings, cards and loans in one list. No swivel-chair
+                to the core system."
+              </dd>
+            </dl>
+          </li>
+          <li class="step">
+            <h3>
+              Find the transaction she asks about<span class="time">1:30</span>
+            </h3>
+            <dl class="rows">
+              <dt>Click</dt>
+              <dd>
+                In <b>Transactions</b>, set Source to <b>Bank</b>, then Type to
+                <b>Wire In</b>. Then set Source back to <b>All</b>.
+              </dd>
+              <dt>You see</dt>
+              <dd>
+                The list narrows to her incoming wires, newest first, then
+                widens to card and bank together.
+              </dd>
+              <dt>Say</dt>
+              <dd class="say">
+                "She asks about a wire. Two clicks and I have it."
+              </dd>
+            </dl>
+            <p class="tip">
+              <b>If the Type picker is greyed out on Card:</b> her card history
+              has only one type (Purchase). Switch to Bank or All for the filter
+              moment.
+            </p>
+          </li>
+          <li class="step">
+            <h3>File the dispute<span class="time">2:15</span></h3>
+            <dl class="rows">
+              <dt>Click</dt>
+              <dd>
+                <b>Dispute a charge</b>. In the window that opens, pick the
+                charge, choose a reason such as
+                <b>Unauthorized or fraudulent charge</b>, type one line of
+                detail, then <b>Submit</b>.
+              </dd>
+              <dt>You see</dt>
+              <dd>
+                A green "Dispute filed" message with a link to the transaction
+                or the new Case.
+              </dd>
+              <dt>Say</dt>
+              <dd class="say">
+                "I never left her record. The dispute is filed and linked to
+                this conversation."
+              </dd>
+            </dl>
+          </li>
+          <li class="step">
+            <h3>Show the result<span class="time">3:00</span></h3>
+            <dl class="rows">
+              <dt>Click</dt>
+              <dd>Look at Transactions, or click the link in the message.</dd>
+              <dt>You see</dt>
+              <dd>
+                Either the charge now reads <b>Disputed</b>, with the reason and
+                your note, or a new Case named
+                <code>Card dispute: &lt;merchant&gt; &lt;amount&gt;</code>. The
+                org decides which.
+              </dd>
+              <dt>Say</dt>
+              <dd class="say">
+                "The back office sees it immediately, with the reason and my
+                notes."
+              </dd>
+            </dl>
+            <p class="ok">
+              <b>Which one will I get?</b> Orgs whose card transactions have
+              dispute fields mark the charge itself. Other orgs create a Case
+              and leave the charge alone. Check once before your first run.
+            </p>
+          </li>
+          <li class="step">
+            <h3>Close on onboarding<span class="time">3:45</span></h3>
+            <dl class="rows">
+              <dt>Click</dt>
+              <dd>
+                In the <b>Onboarding checklist</b>, tick the next open step.
+              </dd>
+              <dt>You see</dt>
+              <dd>The ring moves from 25% to 50%.</dd>
+              <dt>Say</dt>
+              <dd class="say">
+                "She is a new member, so I can see where she is in onboarding
+                and move her forward on the same call."
+              </dd>
+            </dl>
+          </li>
+        </ol>
+      </section>
+
+      <section>
+        <h2>After the demo</h2>
+        <div class="panel">
+          <p>
+            See what changed, then restore. The script is a dry run until you
+            add <code>-Apply</code>.
+          </p>
+          <pre>
+.\scripts\reset-disputes.ps1 -Username &lt;your org username&gt;
+.\scripts\reset-disputes.ps1 -Username &lt;your org username&gt; -Apply</pre>
+          <p class="note">
+            It restores card charges and notes from the baseline, or deletes the
+            dispute Cases it created. It does not touch the checklist: untick
+            the step you ticked in step 7.
+          </p>
+        </div>
+      </section>
+
+      <section>
+        <h2>If something looks wrong</h2>
+        <div class="tw">
+          <table>
+            <thead>
+              <tr>
+                <th>You see</th>
+                <th>Why</th>
+                <th>Fix</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>"No member linked"</td>
+                <td>
+                  The record has no Contact, or the call or session isn't linked
+                  to Lauren
+                </td>
+                <td>
+                  Set the Contact (or a Case of hers) on the record, then
+                  refresh
+                </td>
+              </tr>
+              <tr>
+                <td>Accounts or transactions empty</td>
+                <td>The presenter can't read the financial objects</td>
+                <td>Assign the FinDemo data access permission set</td>
+              </tr>
+              <tr>
+                <td>Checklist empty</td>
+                <td>No Tasks match the "Only items starting with" prefix</td>
+                <td>
+                  Seed the four <code>Application step:</code> Tasks, or clear
+                  the prefix
+                </td>
+              </tr>
+              <tr>
+                <td>Your charge isn't in the dispute list</td>
+                <td>It is already disputed, declined or reversed</td>
+                <td>Run the reset, or pick another Posted charge</td>
+              </tr>
+              <tr>
+                <td>Component missing from the page</td>
+                <td>It was never placed on this page type</td>
+                <td>Add it in App Builder for that object's record page</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">
+          Source, setup and the reset script are in the
+          <a href="https://github.com/chrismccarthy-ship-it/small-fins-assets"
+            >small-fins-assets</a
+          >
+          repo.
+        </p>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        var KEY = "findemo-guide-checks";
+        var saved = {};
+        try {
+          saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {};
+        } catch (e) {
+          saved = {};
+        }
+        document.querySelectorAll(".check input").forEach(function (box) {
+          if (saved[box.id]) box.checked = true;
+          box.addEventListener("change", function () {
+            saved[box.id] = box.checked;
+            try {
+              localStorage.setItem(KEY, JSON.stringify(saved));
+            } catch (e) {}
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>
