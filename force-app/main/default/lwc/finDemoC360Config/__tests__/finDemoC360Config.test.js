@@ -1,5 +1,7 @@
 import {
     DEFAULT_CONFIG,
+    DEFAULT_ARTICLES,
+    safeLinkUrl,
     mergeConfig,
     resolveConfig,
     parseConfigJson,
@@ -104,12 +106,18 @@ describe('finDemoC360Config', () => {
             trendMonths: 12,
             engagementRateValue: 140,
             visitsValue: 3.7,
-            viewingValue: 'A, B',
+            engagementRateChange: '-3.5',
+            visitsChange: 12,
+            topicsOfInterest: 'A, B',
+            article2Title: ' Escrow 101 ',
+            article2Url: 'https://example.com/escrow',
+            article3Url: ['java', 'script:alert(1)'].join(''),
+            loansTextColor: '#222222',
+            visitsBoxColor: ' teal ',
             trendNps: false,
             imageUrl: 'acme_logo',
             imageType: 'Logo'
         });
-        expect(cfg.sections.loans).toEqual({ show: true });
         expect(cfg.sections.trend.show).toBe(false);
         expect(cfg.sections.trend.months).toBe(12);
         expect(cfg.sections.trend.metrics.find((m) => m.key === 'nps').show).toBe(false);
@@ -117,7 +125,20 @@ describe('finDemoC360Config', () => {
         expect(cfg.sections.profile.title).toBe('Snapshot');
         expect(cfg.sections.campaigns).toEqual({ limit: 7 });
         expect(cfg.sections.opportunities).toBeUndefined();
-        expect(cfg.sections.engagement.overrides).toEqual({ engagementRate: 100, visits: 3, viewing: 'A, B' });
+        expect(cfg.sections.engagement.overrides).toEqual({
+            engagementRate: 100,
+            visits: 3,
+            rateChange: -3.5,
+            visitsChange: 12,
+            topics: 'A, B',
+            articles: [
+                DEFAULT_ARTICLES[0],
+                { title: 'Escrow 101', url: 'https://example.com/escrow' },
+                DEFAULT_ARTICLES[2]
+            ]
+        });
+        expect(cfg.sections.loans).toEqual({ show: true, textColor: '#222222' });
+        expect(cfg.sections.engagement.boxColors).toEqual({ visits: 'teal' });
         expect(cfg.header).toEqual({ imageMode: 'logo', logoUrl: 'acme_logo' });
     });
 
@@ -139,12 +160,20 @@ describe('finDemoC360Config', () => {
     it('reads per-section heights from properties and defaults them to auto', () => {
         const cfg = propertiesToConfig({ profileHeightPx: '240', trendHeightPx: 0, campaignsHeightPx: -3, loansHeightPx: 99.9 });
         expect(cfg.sections.profile.heightPx).toBe(240);
-        expect(cfg.sections.trend).toBeUndefined();
+        expect(cfg.sections.trend).toEqual({ heightPx: 0 }); // an explicit 0 means auto
         expect(cfg.sections.campaigns).toBeUndefined();
         expect(cfg.sections.loans.heightPx).toBe(99);
-        ['profile', 'loans', 'opportunities', 'campaigns', 'engagement', 'trend'].forEach((id) =>
-            expect(DEFAULT_CONFIG.sections[id].heightPx).toBe(0)
-        );
+        ['profile', 'opportunities', 'campaigns', 'engagement', 'trend'].forEach((id) => expect(DEFAULT_CONFIG.sections[id].heightPx).toBe(0));
+        expect(DEFAULT_CONFIG.sections.loans.heightPx).toBe(320); // the loan list is capped by default
+    });
+
+    it('only allows http, https and root-relative links', () => {
+        expect(safeLinkUrl(' https://example.com/a ')).toBe('https://example.com/a');
+        expect(safeLinkUrl('/lightning/r/Case/500/view')).toBe('/lightning/r/Case/500/view');
+        expect(safeLinkUrl(['java', 'script:alert(1)'].join(''))).toBe('');
+        expect(safeLinkUrl('//evil.example.com')).toBe('');
+        expect(safeLinkUrl('data:text/html;base64,AAAA')).toBe('');
+        expect(safeLinkUrl(undefined)).toBe('');
     });
 
     it('has no Last click field', () => {

@@ -70,6 +70,7 @@
                         data-id={s.id}
                         title={s.title}
                         color={s.color}
+                        text-color={s.textColor}
                         height-px={s.heightPx}
                         collapsible={s.collapsible}
                         expanded={s.expanded}
@@ -77,10 +78,6 @@
                         ontoggle={handleToggle}
                         onlinkclick={handleSectionLink}
                     >
-                        <template lwc:if={s.showSample}>
-                            <lightning-badge slot="badge" label="Sample data"></lightning-badge>
-                        </template>
-
                         <template lwc:if={s.isProfile}>
                             <lightning-layout multiple-rows pull-to-boundary="small" class="facts">
                                 <template for:each={s.facts} for:item="f">
@@ -143,40 +140,61 @@
                                 <p class="slds-text-color_error" role="alert">{s.errorText}</p>
                             </template>
                             <template lwc:elseif={s.hasEngagement}>
-                                <lightning-layout multiple-rows pull-to-boundary="small" class="facts">
+                                <div class="boxes">
                                     <template for:each={s.tiles} for:item="t">
-                                        <lightning-layout-item key={t.key} size="12" small-device-size="6" medium-device-size="3" padding="horizontal-small">
-                                            <p class="slds-text-body_small fact-label">{t.label}</p>
+                                        <div key={t.key} class="box" style={t.boxStyle}>
+                                            <p class="box-label">{t.label}</p>
+
                                             <template lwc:if={t.isRate}>
-                                                <p class="value metric">
-                                                    <template lwc:if={t.hasRate}>
-                                                        <lightning-formatted-number value={t.rate} format-style="percent-fixed" maximum-fraction-digits="0"></lightning-formatted-number>
-                                                    </template>
-                                                    <template lwc:else>Not measured</template>
-                                                </p>
-                                                <template lwc:if={t.hasRate}>
-                                                    <lightning-progress-bar value={t.rate} size="small" variant="circular"></lightning-progress-bar>
-                                                </template>
+                                                <svg class="gauge" viewBox="0 0 100 62" role="img" aria-label={t.gaugeAlt}>
+                                                    <path class="gauge-track" d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke-width="10" stroke-linecap="round"></path>
+                                                    <path class="gauge-value" d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke-width="10" stroke-linecap="round" stroke-dasharray={t.gaugeDash}></path>
+                                                    <text class="gauge-text" x="50" y="48" text-anchor="middle">{t.gaugeText}</text>
+                                                    <text class="gauge-end" x="10" y="60" text-anchor="middle">0</text>
+                                                    <text class="gauge-end" x="90" y="60" text-anchor="middle">100</text>
+                                                </svg>
                                             </template>
+
                                             <template lwc:elseif={t.isVisits}>
-                                                <p class="value metric">{t.visits}</p>
-                                                <template lwc:if={t.hasPageViews}>
-                                                    <p class="slds-text-body_small fact-label">{t.pageViews} page views</p>
-                                                </template>
+                                                <p class="metric">{t.visits}</p>
                                             </template>
+
                                             <template lwc:elseif={t.isViewing}>
-                                                <template lwc:if={t.hasViewing}>
-                                                    <ul class="value viewing">
-                                                        <template for:each={t.viewing} for:item="v">
-                                                            <li key={v.key} class="slds-truncate" title={v.page}>{v.page}</li>
+                                                <p class="sub-label">{t.topicsLabel}</p>
+                                                <template lwc:if={t.hasTopics}>
+                                                    <ul class="topics">
+                                                        <template for:each={t.topics} for:item="topic">
+                                                            <li key={topic.key} class="topic">{topic.label}</li>
                                                         </template>
                                                     </ul>
                                                 </template>
-                                                <p lwc:else class="value">Nothing recent</p>
+                                                <p lwc:else class="box-note">None yet</p>
+                                                <p class="sub-label">{t.articlesLabel}</p>
+                                                <template lwc:if={t.hasArticles}>
+                                                    <ul class="articles">
+                                                        <template for:each={t.articles} for:item="a">
+                                                            <li key={a.key}>
+                                                                <template lwc:if={a.url}>
+                                                                    <a href={a.url} target="_blank" rel="noopener noreferrer">{a.title}</a>
+                                                                </template>
+                                                                <template lwc:else>{a.title}</template>
+                                                            </li>
+                                                        </template>
+                                                    </ul>
+                                                </template>
+                                                <p lwc:else class="box-note">None yet</p>
                                             </template>
-                                        </lightning-layout-item>
+
+                                            <template lwc:if={t.hasChange}>
+                                                <p class={t.changeClass}>
+                                                    <lightning-icon icon-name={t.changeIcon} size="xx-small" variant={t.changeVariant} alternative-text={t.changeAlt}></lightning-icon>
+                                                    <span>{t.changeText}</span>
+                                                    <span class="change-note">vs last month</span>
+                                                </p>
+                                            </template>
+                                        </div>
                                     </template>
-                                </lightning-layout>
+                                </div>
                             </template>
                             <template lwc:else>
                                 <p class="muted">{s.emptyText}</p>

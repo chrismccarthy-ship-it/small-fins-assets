@@ -5,6 +5,16 @@ const BLOCKED_KEYS = ['__proto__', 'constructor', 'prototype'];
 
 export const SECTION_IDS = ['profile', 'loans', 'opportunities', 'campaigns', 'engagement', 'trend'];
 
+export const DEFAULT_RATE_CHANGE = 14; // engagement rate, percent up from the prior month
+export const DEFAULT_VISITS_CHANGE = -8; // visits, percent down from the prior month
+export const DEFAULT_TOPICS = ['Mortgage refinance', 'Home equity loan', 'Escrow and payments', 'Mortgage rates'];
+// Real Rocket Mortgage Learn pages. Change them in App Builder (Article 1 to 3 title and link).
+export const DEFAULT_ARTICLES = [
+    { title: 'Refinancing a mortgage: How it works', url: 'https://www.rocketmortgage.com/learn/how-does-refinancing-work' },
+    { title: 'What is escrow? How escrow accounts work', url: 'https://www.rocketmortgage.com/learn/what-is-escrow' },
+    { title: 'What is a home equity loan?', url: 'https://www.rocketmortgage.com/learn/home-equity-loan' }
+];
+
 export const DEFAULT_CONFIG = {
     header: {
         show: true,
@@ -22,14 +32,15 @@ export const DEFAULT_CONFIG = {
     },
     card: { title: '', iconName: 'standard:person_account' },
     order: SECTION_IDS,
-    data: { sampleWhenEmpty: true, showSampleBadge: true },
+    data: { sampleWhenEmpty: true, showSampleBadge: false },
     sections: {
         profile: {
             show: true,
             title: 'Profile',
             collapsible: false,
             expanded: true,
-            color: '',
+            color: '#0b5cab',
+            textColor: '', // blank keeps the theme text color
             heightPx: 0, // whole pixels; 0 or blank is auto
             link: null,
             columns: 4,
@@ -49,8 +60,9 @@ export const DEFAULT_CONFIG = {
             title: 'Loans',
             collapsible: true,
             expanded: false,
-            color: '',
-            heightPx: 0, // whole pixels; 0 or blank is auto
+            color: '#0a7d74',
+            textColor: '', // blank keeps the theme text color
+            heightPx: 320, // whole pixels; 0 or blank is auto
             link: null,
             innerTitle: 'Loans'
         },
@@ -59,7 +71,8 @@ export const DEFAULT_CONFIG = {
             title: 'Opportunities',
             collapsible: true,
             expanded: true,
-            color: '',
+            color: '#5b4fcf',
+            textColor: '', // blank keeps the theme text color
             heightPx: 0, // whole pixels; 0 or blank is auto
             link: { show: true, label: 'View all', objectApiName: 'Opportunity' },
             limit: 5,
@@ -80,7 +93,8 @@ export const DEFAULT_CONFIG = {
             title: 'Marketing campaigns',
             collapsible: true,
             expanded: true,
-            color: '',
+            color: '#c25a00',
+            textColor: '', // blank keeps the theme text color
             heightPx: 0, // whole pixels; 0 or blank is auto
             link: { show: true, label: 'View all', objectApiName: 'Campaign' },
             limit: 5,
@@ -99,16 +113,29 @@ export const DEFAULT_CONFIG = {
             title: 'Web and portal engagement',
             collapsible: true,
             expanded: true,
-            color: '',
+            color: '#1b7f4b',
+            textColor: '', // blank keeps the theme text color
             heightPx: 0, // whole pixels; 0 or blank is auto
             link: null,
             activityDays: 30,
-            // Typed-in values shown instead of live data. null means use the data.
-            // viewing is an array of page names or a comma-separated string.
-            overrides: { engagementRate: null, visits: null, viewing: null },
+            // Values shown instead of live data. null means use the default or the data.
+            // rateChange and visitsChange are month over month percent (negative is down).
+            // topics is an array of names or a comma-separated string. articles is [{ title, url }].
+            overrides: {
+                engagementRate: null,
+                rateChange: DEFAULT_RATE_CHANGE,
+                visits: null,
+                visitsChange: DEFAULT_VISITS_CHANGE,
+                topics: DEFAULT_TOPICS,
+                articles: DEFAULT_ARTICLES
+            },
+            // Three boxes, each with its own color (any hex, rgb(), name or SLDS hook).
+            boxColors: { engagementRate: '#0b5cab', visits: '#c25a00', viewing: '#5b4fcf' },
+            topicsLabel: 'Topics of interest',
+            articlesLabel: 'Articles viewed',
             fields: {
                 engagementRate: { show: true, label: 'Engagement rate' },
-                visits: { show: true, label: '' }, // blank label becomes "Visits, last N days"
+                visits: { show: true, label: 'Visits this month' },
                 viewing: { show: true, label: 'Viewing' }
             }
         },
@@ -117,7 +144,8 @@ export const DEFAULT_CONFIG = {
             title: 'Trends, last 24 months',
             collapsible: true,
             expanded: true,
-            color: '',
+            color: '#8a3ffc',
+            textColor: '', // blank keeps the theme text color
             heightPx: 0, // whole pixels; 0 or blank is auto
             link: null,
             months: 24,
@@ -188,6 +216,11 @@ function positiveInt(v) {
     return v !== null && v !== undefined && v !== '' && Number.isFinite(n) && n >= 1 ? Math.floor(n) : null;
 }
 
+function signedOrNull(v) {
+    const n = Number(v);
+    return v !== null && v !== undefined && v !== '' && Number.isFinite(n) ? n : null;
+}
+
 function numberOrNull(v) {
     const n = Number(v);
     return v !== null && v !== undefined && v !== '' && Number.isFinite(n) && n >= 0 ? n : null;
@@ -197,7 +230,7 @@ function numberOrNull(v) {
  * Turns the Lightning App Builder properties of finDemoMember360 into a partial config.
  * A property that is undefined, blank or invalid is left out so the default (or a lower layer) stands.
  * Names: show<Section>, <section>Title, <section>Color, <section>HeightPx, opportunitiesLimit, campaignsLimit, trendMonths,
- * engagementRateValue, visitsValue, viewingValue, trendEngagementRate, trendCsat, trendNps, imageUrl, imageType.
+ * engagementRateValue, engagementRateBoxColor, visitsBoxColor, viewingBoxColor, engagementRateChange, visitsValue, visitsChange, topicsOfInterest, article1Title..article3Url, <section>TextColor, trendEngagementRate, trendCsat, trendNps, imageUrl, imageType.
  */
 export function propertiesToConfig(p) {
     const props = p || {};
@@ -213,8 +246,13 @@ export function propertiesToConfig(p) {
         if (trimmed(props[id + 'Color'])) {
             s.color = trimmed(props[id + 'Color']);
         }
+        if (trimmed(props[id + 'TextColor'])) {
+            s.textColor = trimmed(props[id + 'TextColor']);
+        }
         if (positiveInt(props[id + 'HeightPx']) !== null) {
             s.heightPx = positiveInt(props[id + 'HeightPx']);
+        } else if (props[id + 'HeightPx'] === 0 || props[id + 'HeightPx'] === '0') {
+            s.heightPx = 0; // an explicit 0 means automatic height, even where the default is a fixed height
         }
         if (Object.keys(s).length) {
             out.sections[id] = s;
@@ -237,11 +275,34 @@ export function propertiesToConfig(p) {
     if (numberOrNull(props.visitsValue) !== null) {
         overrides.visits = Math.floor(numberOrNull(props.visitsValue));
     }
-    if (trimmed(props.viewingValue)) {
-        overrides.viewing = trimmed(props.viewingValue);
+    if (signedOrNull(props.engagementRateChange) !== null) {
+        overrides.rateChange = signedOrNull(props.engagementRateChange);
+    }
+    if (signedOrNull(props.visitsChange) !== null) {
+        overrides.visitsChange = signedOrNull(props.visitsChange);
+    }
+    if (trimmed(props.topicsOfInterest)) {
+        overrides.topics = trimmed(props.topicsOfInterest);
+    }
+    const typed = [1, 2, 3].map((n) => ({ title: trimmed(props['article' + n + 'Title']), url: safeLinkUrl(props['article' + n + 'Url']) }));
+    if (typed.some((a) => a.title || a.url)) {
+        overrides.articles = DEFAULT_ARTICLES.map((d, i) => ({ title: typed[i].title || d.title, url: typed[i].url || d.url }));
     }
     if (Object.keys(overrides).length) {
         out.sections.engagement = { ...out.sections.engagement, overrides };
+    }
+    const boxColors = {};
+    [
+        ['engagementRate', props.engagementRateBoxColor],
+        ['visits', props.visitsBoxColor],
+        ['viewing', props.viewingBoxColor]
+    ].forEach(([key, v]) => {
+        if (trimmed(v)) {
+            boxColors[key] = trimmed(v);
+        }
+    });
+    if (Object.keys(boxColors).length) {
+        out.sections.engagement = { ...out.sections.engagement, boxColors };
     }
     const flags = { engagement_rate: props.trendEngagementRate, csat: props.trendCsat, nps: props.trendNps };
     if (Object.values(flags).some((v) => typeof v === 'boolean')) {
@@ -308,6 +369,15 @@ export function safeImageUrl(value) {
         return v;
     }
     return '';
+}
+
+/** A link a person may click: https or http, or a root-relative path. Anything else becomes ''. */
+export function safeLinkUrl(value) {
+    if (typeof value !== 'string') {
+        return '';
+    }
+    const v = value.trim();
+    return /^https?:\/\/\S+$/i.test(v) || /^\/(?!\/)\S*$/.test(v) ? v : '';
 }
 
 /** Section ids in display order: the configured order first, then any left out. Unknown ids are dropped. */

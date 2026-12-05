@@ -18,7 +18,7 @@ import PICTURE_FIELD from '@salesforce/schema/Contact.ContactCardPicture__c';
 import PICTURE_ALT_FIELD from '@salesforce/schema/Contact.SDO_Cust360_Contact_Picture_URL__c';
 import ACCOUNT_NAME_FIELD from '@salesforce/schema/Contact.Account.Name';
 import { reduceError, riskFor, initialsFor, toTimestamp, DEFAULT_CURRENCY } from 'c/finDemoUtils';
-import { resolveConfig, buildRequest, orderedSectionIds, visibleFields, safeColor, safeImageUrl } from 'c/finDemoC360Config';
+import { DEFAULT_CONFIG, resolveConfig, buildRequest, orderedSectionIds, visibleFields, safeColor, safeImageUrl, safeLinkUrl } from 'c/finDemoC360Config';
 
 const OPTIONAL_FIELDS = [
     TITLE_FIELD,
@@ -67,6 +67,12 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
     @api campaignsColor;
     @api engagementColor;
     @api trendColor;
+    @api profileTextColor;
+    @api loansTextColor;
+    @api opportunitiesTextColor;
+    @api campaignsTextColor;
+    @api engagementTextColor;
+    @api trendTextColor;
     @api profileHeightPx;
     @api loansHeightPx;
     @api opportunitiesHeightPx;
@@ -77,8 +83,21 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
     @api campaignsLimit;
     @api trendMonths;
     @api engagementRateValue;
-    @api visitsValue;
+    @api engagementRateChange;
+    @api engagementRateBoxColor;
+    @api visitsBoxColor;
+    @api viewingBoxColor;
+    /** Retired: Salesforce does not allow removing a property from a component that is on a page. Unused. */
     @api viewingValue;
+    @api visitsValue;
+    @api visitsChange;
+    @api topicsOfInterest;
+    @api article1Title;
+    @api article1Url;
+    @api article2Title;
+    @api article2Url;
+    @api article3Title;
+    @api article3Url;
     @api trendEngagementRate;
     @api trendCsat;
     @api trendNps;
@@ -136,9 +155,11 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
             'showProfile', 'showLoans', 'showOpportunities', 'showCampaigns', 'showEngagement', 'showTrend',
             'profileTitle', 'loansTitle', 'opportunitiesTitle', 'campaignsTitle', 'engagementTitle', 'trendTitle',
             'profileColor', 'loansColor', 'opportunitiesColor', 'campaignsColor', 'engagementColor', 'trendColor',
+            'profileTextColor', 'loansTextColor', 'opportunitiesTextColor', 'campaignsTextColor', 'engagementTextColor', 'trendTextColor',
             'profileHeightPx', 'loansHeightPx', 'opportunitiesHeightPx', 'campaignsHeightPx', 'engagementHeightPx', 'trendHeightPx',
             'opportunitiesLimit', 'campaignsLimit', 'trendMonths',
-            'engagementRateValue', 'visitsValue', 'viewingValue',
+            'engagementRateValue', 'engagementRateChange', 'engagementRateBoxColor', 'visitsBoxColor', 'viewingBoxColor', 'visitsValue', 'visitsChange', 'topicsOfInterest',
+            'article1Title', 'article1Url', 'article2Title', 'article2Url', 'article3Title', 'article3Url',
             'trendEngagementRate', 'trendCsat', 'trendNps', 'imageUrl', 'imageType'
         ];
         const out = {};
@@ -401,6 +422,7 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
             id,
             title: sec.title || id,
             color: sec.color || '',
+            textColor: sec.textColor || '',
             heightPx: Math.floor(Number(sec.heightPx)) > 0 ? Math.floor(Number(sec.heightPx)) : 0,
             collapsible,
             expanded: collapsible ? expanded : true,
@@ -411,7 +433,6 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
             isCampaigns: id === 'campaigns',
             isEngagement: id === 'engagement',
             isTrend: id === 'trend',
-            showSample: false,
             pending: false,
             errorText: ''
         };
@@ -565,50 +586,81 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
 
     engagementView(sec) {
         const e = (this.c360 && this.c360.engagement) || null;
-        const days = Number(sec.activityDays) || 30;
         const ov = sec.overrides || {};
         const num = (v) => (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
-        const ovRate = num(ov.engagementRate);
-        const ovVisits = num(ov.visits);
-        let ovViewing = null;
-        if (Array.isArray(ov.viewing)) {
-            ovViewing = ov.viewing.map((p) => String(p).trim()).filter(Boolean);
-        } else if (typeof ov.viewing === 'string') {
-            ovViewing = ov.viewing.split(',').map((p) => p.trim()).filter(Boolean);
-        }
-        if (ovViewing && !ovViewing.length) {
-            ovViewing = null;
-        }
-        const pages = ovViewing || (e ? e.viewing : []);
-        const fields = visibleFields(sec).filter((f) => ['engagementRate', 'visits', 'viewing'].includes(f.key));
-        const rate = ovRate !== null ? ovRate : e ? e.engagementRate : null;
+        const list = (v) => {
+            const items = Array.isArray(v) ? v : typeof v === 'string' ? v.split(/[,;\n]/) : [];
+            return items.map((t) => String(t).trim()).filter(Boolean);
+        };
+        const rate = num(ov.engagementRate) !== null ? num(ov.engagementRate) : e ? e.engagementRate : null;
+        const visits = num(ov.visits) !== null ? num(ov.visits) : e ? e.visitsLastPeriod : 0;
+        const topics = list(ov.topics).map((label, i) => ({ key: `${i}-${label}`, label }));
+        const articles = (Array.isArray(ov.articles) ? ov.articles : [])
+            .map((art) => {
+                const url = safeLinkUrl(art && art.url);
+                const title = art && typeof art.title === 'string' ? art.title.trim() : '';
+                return { title: title || url, url };
+            })
+            .filter((art) => art.title)
+            .map((art, i) => ({ key: `${i}-${art.title}`, ...art }));
+        const defaults = { engagementRate: 'Engagement rate', visits: 'Visits this month', viewing: 'Viewing' };
+        const boxDefaults = (DEFAULT_CONFIG.sections.engagement && DEFAULT_CONFIG.sections.engagement.boxColors) || {};
+        const boxColors = { ...boxDefaults, ...(sec.boxColors || {}) };
+        const gauge = FinDemoMember360.gaugeView(rate);
+        const fields = visibleFields(sec).filter((f) => defaults[f.key]);
         const tiles = fields.map((f) => ({
             key: f.key,
-            label: f.label || (f.key === 'visits' ? `Visits, last ${days} days` : f.key),
+            label: f.label || defaults[f.key],
+            boxStyle: `--c360-box: ${safeColor(boxColors[f.key]) || boxDefaults[f.key]}`,
             isRate: f.key === 'engagementRate',
             isVisits: f.key === 'visits',
             isViewing: f.key === 'viewing',
             rate,
             hasRate: typeof rate === 'number',
-            visits: ovVisits !== null ? ovVisits : e ? e.visitsLastPeriod : 0,
-            pageViews: e && ovVisits === null ? e.pageViewsLastPeriod : 0,
-            hasPageViews: !!e && ovVisits === null,
-            viewing: pages.map((p, i) => ({ key: `${i}-${p}`, page: p })),
-            hasViewing: pages.length > 0
+            ...gauge,
+            visits,
+            topicsLabel: sec.topicsLabel || 'Topics of interest',
+            articlesLabel: sec.articlesLabel || 'Articles viewed',
+            topics,
+            hasTopics: topics.length > 0,
+            articles,
+            hasArticles: articles.length > 0,
+            ...FinDemoMember360.changeView(f.key === 'engagementRate' ? num(ov.rateChange) : f.key === 'visits' ? num(ov.visitsChange) : null)
         }));
-        const live = {
-            engagementRate: ovRate === null,
-            visits: ovVisits === null,
-            viewing: !ovViewing
-        };
-        const usesSample = fields.some((f) => live[f.key]);
-        const hasOverride = ovRate !== null || ovVisits !== null || !!ovViewing;
         return {
             tiles,
             hasTiles: tiles.length > 0,
-            hasEngagement: !!e || hasOverride,
-            showSample: usesSample && this.sampleBadge(),
+            hasEngagement: tiles.length > 0,
             emptyText: 'No web or portal activity yet.'
+        };
+    }
+
+    /** Half-circle gauge geometry for a 0 to 100 value. The arc is 40 units of radius, so its length is 40 * pi. */
+    static gaugeView(rate) {
+        const has = typeof rate === 'number' && Number.isFinite(rate);
+        const v = has ? Math.min(100, Math.max(0, rate)) : 0;
+        const length = Math.PI * 40;
+        return {
+            gaugeDash: `${((length * v) / 100).toFixed(2)} ${length.toFixed(2)}`,
+            gaugeText: has ? `${Math.round(v)}%` : 'n/a',
+            gaugeAlt: has ? `Engagement rate ${Math.round(v)} percent` : 'Engagement rate not measured'
+        };
+    }
+
+    /** Month over month change: arrow, color and words for a percent (negative is down, null is no indicator). */
+    static changeView(pct) {
+        if (pct === null) {
+            return { hasChange: false };
+        }
+        const abs = Math.abs(Math.round(pct * 10) / 10);
+        const dir = pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat';
+        return {
+            hasChange: true,
+            changeIcon: { up: 'utility:arrowup', down: 'utility:arrowdown', flat: 'utility:dash' }[dir],
+            changeVariant: { up: 'success', down: 'error', flat: '' }[dir],
+            changeClass: `change change-${dir}`,
+            changeText: dir === 'flat' ? 'No change' : `${dir === 'up' ? 'Up' : 'Down'} ${abs}%`,
+            changeAlt: dir === 'flat' ? 'No change versus last month' : `${dir === 'up' ? 'Up' : 'Down'} ${abs} percent versus last month`
         };
     }
 
@@ -624,11 +676,7 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
                 color: m.color,
                 points: byKey.get(m.key).points.map((p) => ({ period: p.period, value: p.value }))
             }));
-        return { series, scale: sec.scale === 'shared' ? 'shared' : 'normalized', showSample: this.sampleBadge() };
-    }
-
-    sampleBadge() {
-        return !!(this.c360 && this.c360.isSample) && this.cfg.data.showSampleBadge !== false;
+        return { series, scale: sec.scale === 'shared' ? 'shared' : 'normalized' };
     }
 
     // ---- Events ----

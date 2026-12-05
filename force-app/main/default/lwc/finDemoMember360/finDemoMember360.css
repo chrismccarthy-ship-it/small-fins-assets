@@ -53,7 +53,7 @@
 }
 
 .fact-label {
-    color: var(--slds-g-color-on-surface-2, #5c5c5c);
+    color: var(--c360-text, var(--slds-g-color-on-surface-2, #5c5c5c));
 }
 
 .value {
@@ -75,5 +75,126 @@
 
 .muted {
     margin: 0;
-    color: var(--slds-g-color-on-surface-2, #5c5c5c);
+    color: var(--c360-text, var(--slds-g-color-on-surface-2, #5c5c5c));
+}
+
+.change {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    margin: 0 0 var(--slds-g-spacing-2, 0.5rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+}
+
+.change-up {
+    color: var(--slds-g-color-success-1, #2e844a);
+}
+
+.change-down {
+    color: var(--slds-g-color-error-1, #ba0517);
+}
+
+.change-note {
+    font-weight: var(--slds-g-font-weight-4, 400);
+    color: var(--c360-text, var(--slds-g-color-on-surface-2, #5c5c5c));
+}
+
+.topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.articles {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.articles li {
+    margin-block-end: var(--slds-g-spacing-1, 0.25rem);
+}
+
+/* Engagement boxes: three rounded cards, one color each, tinted from --c360-box (no borders) */
+.boxes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: var(--slds-g-spacing-3, 0.75rem);
+}
+
+.box {
+    --c360-box: var(--slds-g-color-accent-1, #0b5cab);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    padding: var(--slds-g-spacing-3, 0.75rem) var(--slds-g-spacing-4, 1rem);
+    border-radius: var(--slds-g-radius-border-4, 1rem);
+    background: var(--slds-g-color-surface-container-2, #f3f3f3);
+    background: color-mix(in srgb, var(--c360-box) 13%, var(--c360-surface, var(--slds-g-color-surface-container-1, #ffffff)));
+    color: var(--c360-text, var(--slds-g-color-on-surface-1, #181818));
+}
+
+.box-label,
+.sub-label {
+    margin: 0 0 var(--slds-g-spacing-2, 0.5rem);
+    font-size: var(--slds-g-font-scale-neg-1, 0.8125rem);
+    font-weight: var(--slds-g-font-weight-7, 700);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--c360-box) 72%, var(--slds-g-color-on-surface-1, #181818));
+}
+
+.sub-label {
+    margin-block-start: var(--slds-g-spacing-2, 0.5rem);
+}
+
+.box .metric {
+    margin: 0 0 var(--slds-g-spacing-2, 0.5rem);
+    font-size: var(--slds-g-font-scale-6, 2.25rem);
+    font-weight: var(--slds-g-font-weight-7, 700);
+    line-height: 1.1;
+    color: color-mix(in srgb, var(--c360-box) 78%, var(--slds-g-color-on-surface-1, #181818));
+}
+
+.box-note {
+    margin: 0;
+    color: var(--c360-text, var(--slds-g-color-on-surface-2, #5c5c5c));
+}
+
+.gauge {
+    display: block;
+    inline-size: min(100%, 13rem);
+    margin: 0 auto var(--slds-g-spacing-2, 0.5rem);
+}
+
+.gauge-track {
+    stroke: color-mix(in srgb, var(--c360-box) 22%, transparent);
+}
+
+.gauge-value {
+    stroke: var(--c360-box);
+}
+
+.gauge-text {
+    font-size: 18px;
+    font-weight: 700;
+    fill: color-mix(in srgb, var(--c360-box) 78%, var(--slds-g-color-on-surface-1, #181818));
+}
+
+.gauge-end {
+    font-size: 7px;
+    fill: var(--slds-g-color-on-surface-2, #5c5c5c);
+}
+
+.topic {
+    padding: 0.125rem 0.625rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--c360-box) 20%, transparent);
+    font-size: var(--slds-g-font-scale-neg-1, 0.8125rem);
+}
+
+.box .change {
+    margin-block: var(--slds-g-spacing-1, 0.25rem) 0;
 }

@@ -11,6 +11,7 @@
     --c360-accent: var(--slds-g-color-accent-1, #0b5cab);
     --c360-surface: var(--slds-g-color-surface-container-1, #ffffff);
     box-sizing: border-box;
+    color: var(--c360-text, inherit);
     padding: var(--slds-g-spacing-3, 0.75rem) var(--slds-g-spacing-4, 1rem);
     margin-block-end: var(--slds-g-spacing-4, 1rem);
     border-radius: var(--slds-g-radius-border-4, 1rem);
@@ -63,7 +64,7 @@
 .title {
     font-size: var(--slds-g-font-scale-1, 1rem);
     font-weight: var(--slds-g-font-weight-7, 700);
-    color: var(--slds-g-color-on-surface-1, #181818);
+    color: var(--c360-text, var(--slds-g-color-on-surface-1, #181818));
     margin: 0;
 }
 

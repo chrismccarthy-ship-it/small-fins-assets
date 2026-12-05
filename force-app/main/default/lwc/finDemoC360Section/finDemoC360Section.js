@@ -11,6 +11,7 @@ export default class FinDemoC360Section extends LightningElement {
     @api collapsible = false;
     @api linkLabel = '';
     _color = '';
+    _textColor = '';
     _open = true;
     _heightPx = 0;
 
@@ -20,6 +21,14 @@ export default class FinDemoC360Section extends LightningElement {
     }
     set color(v) {
         this._color = safeColor(v);
+    }
+
+    @api
+    get textColor() {
+        return this._textColor;
+    }
+    set textColor(v) {
+        this._textColor = safeColor(v);
     }
 
     @api
@@ -52,6 +61,9 @@ export default class FinDemoC360Section extends LightningElement {
         const parts = [];
         if (this._color) {
             parts.push(`--c360-accent: ${this._color}`);
+        }
+        if (this._textColor) {
+            parts.push(`--c360-text: ${this._textColor}`);
         }
         if (this.fixedHeight) {
             parts.push(`height: ${this._heightPx}px`);

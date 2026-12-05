@@ -37,6 +37,16 @@ describe('c-fin-demo-c360-section', () => {
         expect(section(el).getAttribute('style') || '').toBe('');
     });
 
+    it('passes a valid text color as a hook and drops an unsafe one', async () => {
+        let el = mount({ color: '#ff0066', textColor: '#102030' });
+        await flush();
+        expect(section(el).getAttribute('style')).toBe('--c360-accent: #ff0066; --c360-text: #102030');
+        document.body.removeChild(el);
+        el = mount({ textColor: 'red; background: url(x)' });
+        await flush();
+        expect(section(el).getAttribute('style') || '').toBe('');
+    });
+
     it('applies heightPx exactly and marks the section as scrolling', async () => {
         const el = mount({ heightPx: 240 });
         await flush();

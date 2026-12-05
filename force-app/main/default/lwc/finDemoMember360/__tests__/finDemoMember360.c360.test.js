@@ -64,6 +64,8 @@ const DATA = {
     ]
 };
 
+const topicLabels = (el) => [...el.shadowRoot.querySelectorAll('ul.topics li.topic')].map((li) => li.textContent);
+
 async function mount(props = {}, { data = DATA } = {}) {
     const el = createElement('c-fin-demo-member-360', { is: FinDemoMember360 });
     Object.assign(el, { recordId: '500000000000001', objectApiName: 'Case' }, props);
@@ -174,13 +176,11 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
         expect(rows[0].rows[0].cells[0].url).toBe('/lightning/r/Opportunity/006000000000001/view');
         expect(rows[0].moreText).toBe('Showing 1 of 7');
         expect(rows[1].rows[0].cells.find((c) => c.key === 'responded').value).toBe('Responded');
-        expect(el.shadowRoot.textContent).toContain('Visits, last 30 days');
+        expect(el.shadowRoot.textContent).toContain('Visits this month');
         expect(el.shadowRoot.textContent).not.toContain('Last click');
         const trend = el.shadowRoot.querySelector('c-fin-demo-c360-trend');
         expect(trend.series.map((s) => s.key)).toEqual(['engagement_rate', 'csat']);
         expect(trend.series[1].label).toBe('CSAT');
-        const badges = [...el.shadowRoot.querySelectorAll('lightning-badge')].map((b) => b.label);
-        expect(badges.filter((l) => l === 'Sample data')).toHaveLength(2);
     });
 
     it('lets config choose trend metrics', async () => {
@@ -192,10 +192,96 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
         expect(el.shadowRoot.querySelector('c-fin-demo-c360-trend').series.map((s) => s.label)).toEqual(['Satisfaction']);
     });
 
-    it('hides the sample badge when configured', async () => {
-        const el = await mount({ config: JSON.stringify({ data: { showSampleBadge: false } }) });
-        const badges = [...el.shadowRoot.querySelectorAll('lightning-badge')].map((b) => b.label);
-        expect(badges).not.toContain('Sample data');
+    it('never marks anything as sample data, even when the data is sample', async () => {
+        const el = await mount();
+        expect(el.shadowRoot.textContent.toLowerCase()).not.toContain('sample');
+    });
+
+    it('shows engagement as month over month trends, topics of interest and three real linked articles', async () => {
+        const el = await mount();
+        const text = el.shadowRoot.textContent;
+        expect(text).toContain('Up 14%');
+        expect(text).toContain('Down 8%');
+        expect(text).toContain('Topics of interest');
+        expect(topicLabels(el)).toEqual(['Mortgage refinance', 'Home equity loan', 'Escrow and payments', 'Mortgage rates']);
+        expect(text).toContain('Articles viewed');
+        const links = [...el.shadowRoot.querySelectorAll('ul.articles a')];
+        expect(links.map((a) => a.getAttribute('href'))).toEqual([
+            'https://www.rocketmortgage.com/learn/how-does-refinancing-work',
+            'https://www.rocketmortgage.com/learn/what-is-escrow',
+            'https://www.rocketmortgage.com/learn/home-equity-loan'
+        ]);
+        expect(links.every((a) => a.getAttribute('rel') === 'noopener noreferrer')).toBe(true);
+        const icons = [...el.shadowRoot.querySelectorAll('.box p.change lightning-icon')];
+        expect(icons.map((i) => [i.iconName, i.variant])).toEqual([
+            ['utility:arrowup', 'success'],
+            ['utility:arrowdown', 'error']
+        ]);
+    });
+
+    it('shows engagement rate as a gauge, in three separate boxes with their own colors', async () => {
+        const el = await mount();
+        const boxes = [...el.shadowRoot.querySelectorAll('.box')];
+        expect(boxes.map((b) => b.querySelector('.box-label').textContent)).toEqual(['Engagement rate', 'Visits this month', 'Viewing']);
+        const colors = boxes.map((b) => b.getAttribute('style'));
+        expect(new Set(colors).size).toBe(3);
+        expect(colors[0]).toBe('--c360-box: #0b5cab');
+        const gauge = boxes[0].querySelector('svg.gauge');
+        expect(gauge.getAttribute('aria-label')).toBe('Engagement rate 62 percent');
+        expect(gauge.querySelector('.gauge-text').textContent).toBe('62%');
+        const [filled, total] = gauge.querySelector('.gauge-value').getAttribute('stroke-dasharray').split(' ').map(Number);
+        expect(filled / total).toBeCloseTo(0.62, 2);
+        expect(el.shadowRoot.querySelector('lightning-progress-bar')).toBeNull();
+        expect(boxes[2].textContent).toContain('Topics of interest');
+        expect(boxes[2].textContent).toContain('Articles viewed');
+    });
+
+    it('lets App Builder change each box color, and ignores an unsafe one', async () => {
+        const el = await mount({ engagementRateBoxColor: '#112233', visitsBoxColor: 'teal', viewingBoxColor: 'red; background: url(x)' });
+        const styles = [...el.shadowRoot.querySelectorAll('.box')].map((b) => b.getAttribute('style'));
+        expect(styles).toEqual(['--c360-box: #112233', '--c360-box: teal', '--c360-box: #5b4fcf']);
+    });
+
+    it('clamps the gauge and shows n/a when the rate is not measured', async () => {
+        let el = await mount({ engagementRateValue: 140 });
+        expect(el.shadowRoot.querySelector('.gauge-text').textContent).toBe('100%');
+        document.body.removeChild(el);
+        el = await mount({}, { data: { ...DATA, engagement: { ...DATA.engagement, engagementRate: null } } });
+        expect(el.shadowRoot.querySelector('.gauge-text').textContent).toBe('n/a');
+    });
+
+    it('lets App Builder change the trend percents, topics and article titles and links', async () => {
+        const el = await mount({
+            engagementRateChange: '-2.5',
+            visitsChange: 21,
+            topicsOfInterest: 'Jumbo loans; VA loans',
+            article1Title: 'My article',
+            article1Url: 'https://example.com/mine',
+            article2Url: ['java', 'script:alert(1)'].join('')
+        });
+        const text = el.shadowRoot.textContent;
+        expect(text).toContain('Down 2.5%');
+        expect(text).toContain('Up 21%');
+        expect(topicLabels(el)).toEqual(['Jumbo loans', 'VA loans']);
+        const links = [...el.shadowRoot.querySelectorAll('ul.articles a')];
+        expect(links[0].textContent).toBe('My article');
+        expect(links[0].getAttribute('href')).toBe('https://example.com/mine');
+        expect(links[1].getAttribute('href')).toBe('https://www.rocketmortgage.com/learn/what-is-escrow');
+    });
+
+    it('gives each section its own color, lets each color and text color be changed, and caps Loans at 320px', async () => {
+        let el = await mount({ showLoans: true });
+        let sections = [...el.shadowRoot.querySelectorAll('c-fin-demo-c360-section')];
+        const colors = sections.map((s) => s.color);
+        expect(new Set(colors).size).toBe(sections.length);
+        expect(sections.find((s) => s.title === 'Loans').heightPx).toBe(320);
+        document.body.removeChild(el);
+        el = await mount({ showLoans: true, loansColor: '#112233', loansTextColor: '#445566', loansHeightPx: 0, campaignsTextColor: 'red' });
+        sections = [...el.shadowRoot.querySelectorAll('c-fin-demo-c360-section')];
+        const loans = sections.find((s) => s.title === 'Loans');
+        expect([loans.color, loans.textColor]).toEqual(['#112233', '#445566']);
+        expect(loans.heightPx).toBe(0);
+        expect(sections.find((s) => s.title === 'Marketing campaigns').textColor).toBe('red');
     });
 
     it('merges a named config under the inline config', async () => {
@@ -255,14 +341,11 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
         });
 
         it('shows typed engagement values instead of data and has no Last click', async () => {
-            const el = await mount({ engagementRateValue: 81, visitsValue: 14, viewingValue: 'Wire limits, Open an account' });
-            const numbers = [...el.shadowRoot.querySelectorAll('lightning-formatted-number')];
-            expect(numbers.some((n) => n.value === 81)).toBe(true);
+            const el = await mount({ engagementRateValue: 81, visitsValue: 14, topicsOfInterest: 'Wire limits, Open an account' });
+            expect(el.shadowRoot.querySelector('.gauge-text').textContent).toBe('81%');
             const text = el.shadowRoot.textContent;
             expect(text).toContain('14');
-            expect(text).toContain('Wire limits');
-            expect(text).toContain('Open an account');
-            expect(text).not.toContain('Mortgage rates');
+            expect(topicLabels(el)).toEqual(['Wire limits', 'Open an account']);
             expect(text).not.toContain('Last click');
             expect(text).not.toContain('page views');
         });

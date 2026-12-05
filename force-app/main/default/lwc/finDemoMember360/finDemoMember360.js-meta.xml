@@ -3,7 +3,7 @@
     <apiVersion>68.0</apiVersion>
     <isExposed>true</isExposed>
     <masterLabel>FinDemo Member 360</masterLabel>
-    <description>Configurable Customer 360: photo or logo header, profile, optional RM Loan List, opportunities, campaigns, web engagement and a 24-month trend chart. Set in App Builder or by config JSON.</description>
+    <description>Configurable Customer 360: photo or logo header, profile, optional RM Loan List, opportunities, campaigns, web engagement (rate and visits trend, topics, articles) and a 24-month trend chart. Set in App Builder or by config JSON.</description>
     <targets>
         <target>lightning__RecordPage</target>
     </targets>
@@ -132,37 +132,73 @@
         name="profileColor"
         type="String"
         label="Profile: color"
-        description="Accent color for the section border and title: hex such as #0b5cab, rgb(), a color name or an SLDS hook such as var(--slds-g-color-accent-1). Blank uses the theme accent."
+        description="Section color. It tints the rounded card background and the title. Hex such as #0b5cab, rgb(), a color name or an SLDS hook such as var(--slds-g-color-accent-1). Blank uses the default color for this section."
       />
             <property
         name="loansColor"
         type="String"
         label="Loans (RM Loan List): color"
-        description="Accent color for the section border and title: hex such as #0b5cab, rgb(), a color name or an SLDS hook such as var(--slds-g-color-accent-1). Blank uses the theme accent."
+        description="Section color. It tints the rounded card background and the title. Hex such as #0b5cab, rgb(), a color name or an SLDS hook such as var(--slds-g-color-accent-1). Blank uses the default color for this section."
       />
             <property
         name="opportunitiesColor"
         type="String"
         label="Opportunities: color"
-        description="Accent color for the section border and title: hex such as #0b5cab, rgb(), a color name or an SLDS hook such as var(--slds-g-color-accent-1). Blank uses the theme accent."
+        description="Section color. It tints the rounded card background and the title. Hex such as #0b5cab, rgb(), a color name or an SLDS hook such as var(--slds-g-color-accent-1). Blank uses the default color for this section."
       />
             <property
         name="campaignsColor"
         type="String"
         label="Marketing campaigns: color"
-        description="Accent color for the section border and title: hex such as #0b5cab, rgb(), a color name or an SLDS hook such as var(--slds-g-color-accent-1). Blank uses the theme accent."
+        description="Section color. It tints the rounded card background and the title. Hex such as #0b5cab, rgb(), a color name or an SLDS hook such as var(--slds-g-color-accent-1). Blank uses the default color for this section."
       />
             <property
         name="engagementColor"
         type="String"
         label="Web and portal engagement: color"
-        description="Accent color for the section border and title: hex such as #0b5cab, rgb(), a color name or an SLDS hook such as var(--slds-g-color-accent-1). Blank uses the theme accent."
+        description="Section color. It tints the rounded card background and the title. Hex such as #0b5cab, rgb(), a color name or an SLDS hook such as var(--slds-g-color-accent-1). Blank uses the default color for this section."
       />
             <property
         name="trendColor"
         type="String"
         label="Trends: color"
-        description="Accent color for the section border and title: hex such as #0b5cab, rgb(), a color name or an SLDS hook such as var(--slds-g-color-accent-1). Blank uses the theme accent."
+        description="Section color. It tints the rounded card background and the title. Hex such as #0b5cab, rgb(), a color name or an SLDS hook such as var(--slds-g-color-accent-1). Blank uses the default color for this section."
+      />
+            <property
+        name="profileTextColor"
+        type="String"
+        label="Profile: text color"
+        description="Color of the title, labels and values in this section. Hex such as #181818, rgb(), a color name or an SLDS hook. Blank uses the theme text color."
+      />
+            <property
+        name="loansTextColor"
+        type="String"
+        label="Loans (RM Loan List): text color"
+        description="Color of the title, labels and values in this section. Hex such as #181818, rgb(), a color name or an SLDS hook. Blank uses the theme text color."
+      />
+            <property
+        name="opportunitiesTextColor"
+        type="String"
+        label="Opportunities: text color"
+        description="Color of the title, labels and values in this section. Hex such as #181818, rgb(), a color name or an SLDS hook. Blank uses the theme text color."
+      />
+            <property
+        name="campaignsTextColor"
+        type="String"
+        label="Campaigns: text color"
+        description="Color of the title, labels and values in this section. Hex such as #181818, rgb(), a color name or an SLDS hook. Blank uses the theme text color."
+      />
+            <property
+        name="engagementTextColor"
+        type="String"
+        label="Web and portal engagement: text color"
+        description="Color of the title, labels and values in this section. Hex such as #181818, rgb(), a color name or an SLDS hook. Blank uses the theme text color."
+      />
+            <property
+        name="trendTextColor"
+        type="String"
+        label="Trends: text color"
+        description="Color of the title, labels and values in this section. Hex such as #181818, rgb(), a color name or an SLDS hook. Blank uses the theme text color."
       />
             <property
         name="profileHeightPx"
@@ -174,7 +210,8 @@
         name="loansHeightPx"
         type="Integer"
         label="Loans (RM Loan List): height (px)"
-        description="Fixed section height in whole pixels. Blank or 0 is automatic. Content scrolls inside when it is taller."
+        description="Fixed section height in whole pixels. The loan list scrolls inside it. Set 0 for automatic height."
+        default="320"
       />
             <property
         name="opportunitiesHeightPx"
@@ -234,10 +271,82 @@
         description="Type a count to show instead of live data. Leave blank to use data."
       />
             <property
+        name="engagementRateBoxColor"
+        type="String"
+        label="Engagement rate box: color"
+        description="Color of this box. Hex such as #0b5cab, rgb(), a color name or an SLDS hook. The box background is a light tint of it. Blank uses the default."
+      />
+            <property
+        name="visitsBoxColor"
+        type="String"
+        label="Visits box: color"
+        description="Color of this box. Hex such as #0b5cab, rgb(), a color name or an SLDS hook. The box background is a light tint of it. Blank uses the default."
+      />
+            <property
+        name="viewingBoxColor"
+        type="String"
+        label="Viewing box: color"
+        description="Color of this box. Hex such as #0b5cab, rgb(), a color name or an SLDS hook. The box background is a light tint of it. Blank uses the default."
+      />
+            <property
+        name="engagementRateChange"
+        type="String"
+        label="Engagement rate: change vs last month (%)"
+        description="Month over month change in percent. 14 shows up 14 percent, -8 shows down 8 percent. Defaults to 14."
+      />
+            <property
+        name="visitsChange"
+        type="String"
+        label="Visits this month: change vs last month (%)"
+        description="Month over month change in percent. -8 shows down 8 percent, 12 shows up 12 percent. Defaults to -8."
+      />
+            <property
+        name="topicsOfInterest"
+        type="String"
+        label="Topics of interest"
+        description="Comma separated topics the member has shown interest in. Blank uses the Rocket mortgage defaults."
+      />
+            <property
+        name="article1Title"
+        type="String"
+        label="Article 1: title"
+        description="Title shown for the first article viewed. Blank uses the default."
+      />
+            <property
+        name="article1Url"
+        type="String"
+        label="Article 1: link"
+        description="https link the title opens in a new tab. Blank uses the default."
+      />
+            <property
+        name="article2Title"
+        type="String"
+        label="Article 2: title"
+        description="Title shown for the second article viewed. Blank uses the default."
+      />
+            <property
+        name="article2Url"
+        type="String"
+        label="Article 2: link"
+        description="https link the title opens in a new tab. Blank uses the default."
+      />
+            <property
+        name="article3Title"
+        type="String"
+        label="Article 3: title"
+        description="Title shown for the third article viewed. Blank uses the default."
+      />
+            <property
+        name="article3Url"
+        type="String"
+        label="Article 3: link"
+        description="https link the title opens in a new tab. Blank uses the default."
+      />
+            <property
         name="viewingValue"
         type="String"
-        label="Viewing value"
-        description="Pages the member is viewing, comma separated. Leave blank to use data."
+        label="Viewing value (retired, use Topics of interest)"
+        description="No longer used. Salesforce does not allow removing a property from a component that is on a page. Use Topics of interest."
       />
             <property
         name="trendEngagementRate"
