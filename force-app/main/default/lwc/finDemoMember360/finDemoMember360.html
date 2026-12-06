@@ -192,6 +192,9 @@
                                                     <span class="change-note">vs last month</span>
                                                 </p>
                                             </template>
+                                            <template lwc:if={t.priorText}>
+                                                <p class="box-note">{t.priorText}</p>
+                                            </template>
                                         </div>
                                     </template>
                                 </div>

@@ -618,6 +618,7 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
             rate,
             hasRate: typeof rate === 'number',
             ...gauge,
+            priorText: FinDemoMember360.priorText(f.key, rate, visits, f.key === 'engagementRate' ? num(ov.rateChange) : num(ov.visitsChange)),
             visits,
             topicsLabel: sec.topicsLabel || 'Topics of interest',
             articlesLabel: sec.articlesLabel || 'Articles viewed',
@@ -633,6 +634,20 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
             hasEngagement: tiles.length > 0,
             emptyText: 'No web or portal activity yet.'
         };
+    }
+
+    /** "Last month 54%" from this month and the percent change, or '' when it cannot be worked out. */
+    static priorText(key, rate, visits, pct) {
+        if (pct === null || pct <= -100) {
+            return '';
+        }
+        if (key === 'engagementRate' && typeof rate === 'number') {
+            return `Last month ${Math.round(rate / (1 + pct / 100))}%`;
+        }
+        if (key === 'visits' && typeof visits === 'number') {
+            return `Last month ${Math.round(visits / (1 + pct / 100))} visits`;
+        }
+        return '';
     }
 
     /** Half-circle gauge geometry for a 0 to 100 value. The arc is 40 units of radius, so its length is 40 * pi. */
@@ -676,7 +691,30 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
                 color: m.color,
                 points: byKey.get(m.key).points.map((p) => ({ period: p.period, value: p.value }))
             }));
-        return { series, scale: sec.scale === 'shared' ? 'shared' : 'normalized' };
+        return { series: this.alignRateSeries(series), scale: sec.scale === 'shared' ? 'shared' : 'normalized' };
+    }
+
+    /** With generated data, end the engagement rate line at the gauge value, one month change below it. */
+    alignRateSeries(series) {
+        const eng = this.cfg.sections.engagement || {};
+        const ov = eng.overrides || {};
+        const e = (this.c360 && this.c360.engagement) || null;
+        const rate = Number.isFinite(Number(ov.engagementRate)) && ov.engagementRate !== null ? Number(ov.engagementRate) : e ? e.engagementRate : null;
+        const pct = ov.rateChange !== null && ov.rateChange !== undefined && Number.isFinite(Number(ov.rateChange)) ? Number(ov.rateChange) : null;
+        const typedRate = ov.engagementRate !== null && ov.engagementRate !== undefined;
+        if (!((this.c360 && this.c360.isSample) || typedRate) || typeof rate !== 'number' || pct === null || pct <= -100) {
+            return series;
+        }
+        return series.map((s) => {
+            if (s.key !== 'engagement_rate' || s.points.length < 2) {
+                return s;
+            }
+            const points = s.points.slice();
+            const n = points.length;
+            points[n - 1] = { ...points[n - 1], value: Math.min(100, rate) };
+            points[n - 2] = { ...points[n - 2], value: Math.round((rate / (1 + pct / 100)) * 10) / 10 };
+            return { ...s, points };
+        });
     }
 
     // ---- Events ----

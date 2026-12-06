@@ -62,7 +62,21 @@ describe('c-fin-demo-c360-trend', () => {
         await flush();
         const text = el.shadowRoot.querySelector('button[data-key="engagement_rate"]').textContent;
         expect(text).toContain('53%');
-        expect(text).toContain('+23 over range');
+        expect(text).toContain('Up 1.9%');
+        expect(text).toContain('vs last month');
+        expect(text).toContain('Last month 52%');
+        expect(text).not.toContain('over range');
+        const icon = el.shadowRoot.querySelector('button[data-key="engagement_rate"] lightning-icon');
+        expect([icon.iconName, icon.variant]).toEqual(['utility:arrowup', 'success']);
+    });
+
+    it('shows a decline in red with a down arrow', async () => {
+        const el = mount({ series: [{ ...SERIES[0], points: months(24, (i) => 80 - i) }] });
+        await flush();
+        const card = el.shadowRoot.querySelector('button[data-key="engagement_rate"]');
+        expect(card.textContent).toContain('Down 1.7%');
+        expect(card.querySelector('lightning-icon').iconName).toBe('utility:arrowdown');
+        expect(card.querySelector('.mom').className).toContain('mom-down');
     });
 
     it('adds y axis labels only on a shared scale', async () => {

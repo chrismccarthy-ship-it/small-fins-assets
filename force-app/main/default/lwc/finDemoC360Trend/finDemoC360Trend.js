@@ -118,18 +118,31 @@ export default class FinDemoC360Trend extends LightningElement {
 
     get chips() {
         return this.cleaned.map((s) => {
-            const first = s.points[0].value;
             const last = s.points[s.points.length - 1].value;
-            const delta = last - first;
+            const prev = s.points.length > 1 ? s.points[s.points.length - 2].value : null;
             const off = this.hiddenKeys.includes(s.key);
+            const pct = prev !== null && prev !== 0 ? ((last - prev) / Math.abs(prev)) * 100 : null;
+            const dir = pct === null ? 'none' : Math.abs(pct) < 0.05 ? 'flat' : pct > 0 ? 'up' : 'down';
+            const mom = {
+                none: { text: 'No prior month', icon: 'utility:dash', variant: '' },
+                flat: { text: 'No change', icon: 'utility:dash', variant: '' },
+                up: { text: `Up ${fmt(Math.abs(pct), 1)}%`, icon: 'utility:arrowup', variant: 'success' },
+                down: { text: `Down ${fmt(Math.abs(pct), 1)}%`, icon: 'utility:arrowdown', variant: 'error' }
+            }[dir];
             return {
                 key: s.key,
                 label: s.label || s.key,
                 latest: `${fmt(last, s.decimals)}${s.unit || ''}`,
-                change: `${delta >= 0 ? '+' : ''}${fmt(delta, s.decimals)} over range`,
+                momText: mom.text,
+                momIcon: mom.icon,
+                momVariant: mom.variant,
+                momClass: `mom mom-${dir}`,
+                momAlt: dir === 'up' || dir === 'down' ? `${mom.text.replace('%', ' percent')} versus last month` : mom.text,
+                prevText: prev !== null ? `Last month ${fmt(prev, s.decimals)}${s.unit || ''}` : '',
                 pressed: String(!off),
                 chipClass: off ? 'chip chip-off' : 'chip',
-                swatchStyle: `background: ${s.color}`
+                swatchStyle: `background: ${s.color}`,
+                cardStyle: `--stat-color: ${s.color}`
             };
         });
     }

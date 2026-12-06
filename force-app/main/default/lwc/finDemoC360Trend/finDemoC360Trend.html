@@ -2,11 +2,18 @@
     <template lwc:if={hasData}>
         <div class="chips">
             <template for:each={chips} for:item="c">
-                <button key={c.key} type="button" class={c.chipClass} aria-pressed={c.pressed} data-key={c.key} onclick={handleChip}>
-                    <span class="swatch" style={c.swatchStyle}></span>
-                    <span class="chip-label">{c.label}</span>
+                <button key={c.key} type="button" class={c.chipClass} style={c.cardStyle} aria-pressed={c.pressed} data-key={c.key} onclick={handleChip}>
+                    <span class="chip-head">
+                        <span class="swatch" style={c.swatchStyle}></span>
+                        <span class="chip-label">{c.label}</span>
+                    </span>
                     <span class="chip-value">{c.latest}</span>
-                    <span class="chip-change">{c.change}</span>
+                    <span class={c.momClass}>
+                        <lightning-icon icon-name={c.momIcon} size="xx-small" variant={c.momVariant} alternative-text={c.momAlt}></lightning-icon>
+                        <span class="mom-text">{c.momText}</span>
+                        <span class="chip-change">vs last month</span>
+                    </span>
+                    <span class="chip-prev">{c.prevText}</span>
                 </button>
             </template>
         </div>

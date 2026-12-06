@@ -236,6 +236,18 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
         expect(boxes[2].textContent).toContain('Articles viewed');
     });
 
+    it('tells one story: the rate line ends at the gauge value, one month change below it, with last month shown', async () => {
+        const el = await mount();
+        const text = el.shadowRoot.textContent;
+        expect(text).toContain('Last month 54%');
+        expect(text).toContain('Last month 10 visits');
+        const pts = el.shadowRoot.querySelector('c-fin-demo-c360-trend').series.find((s) => s.key === 'engagement_rate').points;
+        expect(pts[pts.length - 1].value).toBe(62);
+        expect(pts[pts.length - 2].value).toBe(54.4);
+        const csat = el.shadowRoot.querySelector('c-fin-demo-c360-trend').series.find((s) => s.key === 'csat').points;
+        expect(csat[csat.length - 1].value).toBe(4.5);
+    });
+
     it('lets App Builder change each box color, and ignores an unsafe one', async () => {
         const el = await mount({ engagementRateBoxColor: '#112233', visitsBoxColor: 'teal', viewingBoxColor: 'red; background: url(x)' });
         const styles = [...el.shadowRoot.querySelectorAll('.box')].map((b) => b.getAttribute('style'));
