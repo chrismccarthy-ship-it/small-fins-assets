@@ -41,7 +41,11 @@ public with sharing class FinDemoC360Controller {
     @AuraEnabled
     public String accountName;
     @AuraEnabled
+    public Id accountId;
+    @AuraEnabled
     public String ownerName;
+    @AuraEnabled
+    public Id ownerId;
   }
 
   public class CampaignRow {
@@ -194,7 +198,7 @@ public with sharing class FinDemoC360Controller {
       'Id IN :ids)' +
       (req.openOpportunitiesOnly == true ? ' AND IsClosed = false' : '');
     List<Opportunity> rows = (List<Opportunity>) Database.queryWithBinds(
-      'SELECT Id, Name, StageName, Amount, CloseDate, Probability, IsClosed, IsWon, Account.Name, Owner.Name' +
+      'SELECT Id, Name, StageName, Amount, CloseDate, Probability, IsClosed, IsWon, AccountId, Account.Name, OwnerId, Owner.Name' +
         scope +
         ' ORDER BY IsClosed ASC, CloseDate DESC LIMIT :lim',
       binds,
@@ -211,7 +215,9 @@ public with sharing class FinDemoC360Controller {
       r.isClosed = o.IsClosed;
       r.isWon = o.IsWon;
       r.accountName = o.Account == null ? null : o.Account.Name;
+      r.accountId = o.AccountId;
       r.ownerName = o.Owner == null ? null : o.Owner.Name;
+      r.ownerId = o.OwnerId;
       d.opportunities.add(r);
     }
     d.opportunityTotal = Database.countQueryWithBinds('SELECT COUNT()' + scope, binds, AccessLevel.USER_MODE);

@@ -151,6 +151,38 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
         expect(opp.expanded).toBe(false);
     });
 
+    it('lets App Builder open a section collapsed and choose its fields', async () => {
+        const el = await mount({ opportunitiesOpen: 'Collapsed', opportunitiesFields: 'Amount, Stage=Phase', campaignsOpen: 'Expanded' });
+        const sections = [...el.shadowRoot.querySelectorAll('c-fin-demo-c360-section')];
+        const opp = sections.find((s) => s.title === 'Opportunities');
+        expect([opp.collapsible, opp.expanded]).toEqual([true, false]);
+        expect(sections.find((s) => s.title === 'Marketing campaigns').expanded).toBe(true);
+        const rows = el.shadowRoot.querySelector('c-fin-demo-c360-rows');
+        expect(rows.columns.map((c) => [c.key, c.label])).toEqual([['amount', 'Amount'], ['stage', 'Phase']]);
+    });
+
+    it('links account and owner to their records when asked, and leaves a missing Id as text', async () => {
+        const data = {
+            ...DATA,
+            opportunities: [{ ...DATA.opportunities[0], accountId: '001000000000001', accountName: 'Acme', ownerId: '005000000000001', ownerName: 'Sam' }, { id: '006000000000002', name: 'Second', ownerName: 'No Id' }]
+        };
+        const el = await mount({ opportunitiesFields: 'Opportunity, Account, Owner', opportunitiesLinks: 'Opportunity, Account, Owner' }, { data });
+        const rows = el.shadowRoot.querySelector('c-fin-demo-c360-rows').rows;
+        const cells = (i) => rows[i].cells.map((c) => [c.key, c.isLink, c.url]);
+        expect(cells(0)).toEqual([
+            ['name', true, '/lightning/r/Opportunity/006000000000001/view'],
+            ['account', true, '/lightning/r/Account/001000000000001/view'],
+            ['owner', true, '/lightning/r/User/005000000000001/view']
+        ]);
+        expect(rows[1].cells.find((c) => c.key === 'owner').isLink).toBe(false);
+    });
+
+    it('turns every record link off with none', async () => {
+        const el = await mount({ opportunitiesLinks: 'none', campaignsLinks: 'none' });
+        const links = [...el.shadowRoot.querySelectorAll('c-fin-demo-c360-rows')].flatMap((r) => r.rows.flatMap((x) => x.cells.filter((c) => c.isLink)));
+        expect(links).toEqual([]);
+    });
+
     it('shows a logo instead of the photo when imageMode is logo', async () => {
         const el = await mount({ config: JSON.stringify({ header: { imageMode: 'logo', logoUrl: 'https://example.com/logo.png', logoAlt: 'Acme' } }) });
         const img = el.shadowRoot.querySelector('img.logo');

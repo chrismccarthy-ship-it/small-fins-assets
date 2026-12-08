@@ -176,6 +176,35 @@ describe('finDemoC360Config', () => {
         expect(safeLinkUrl(undefined)).toBe('');
     });
 
+    it('turns open state properties into collapsible and expanded settings', () => {
+        const cfg = propertiesToConfig({ opportunitiesOpen: 'Collapsed', campaignsOpen: 'expanded', profileOpen: 'Always open', trendOpen: 'Default' });
+        expect(cfg.sections.opportunities).toEqual({ collapsible: true, expanded: false });
+        expect(cfg.sections.campaigns).toEqual({ collapsible: true, expanded: true });
+        expect(cfg.sections.profile).toEqual({ collapsible: false, expanded: true });
+        expect(cfg.sections.trend).toBeUndefined();
+    });
+
+    it('picks and orders fields from a text list, accepting keys or labels and renames', () => {
+        const cfg = propertiesToConfig({ opportunitiesFields: 'Close date, name=Deal, Account, bogus, Amount' });
+        const merged = mergeConfig(DEFAULT_CONFIG, cfg);
+        expect(visibleFields(merged.sections.opportunities)).toEqual([
+            { key: 'closeDate', label: 'Close date' },
+            { key: 'name', label: 'Deal' },
+            { key: 'account', label: 'Account' },
+            { key: 'amount', label: 'Amount' }
+        ]);
+    });
+
+    it('keeps the default fields when the list names nothing valid', () => {
+        expect(propertiesToConfig({ campaignsFields: 'nothing, here' }).sections.campaigns).toBeUndefined();
+    });
+
+    it('turns link lists into linkFields, with none meaning no links', () => {
+        expect(propertiesToConfig({ opportunitiesLinks: 'Opportunity, Account, owner, bogus' }).sections.opportunities.linkFields).toEqual(['name', 'account', 'owner']);
+        expect(propertiesToConfig({ opportunitiesLinks: 'none' }).sections.opportunities.linkFields).toEqual([]);
+        expect(propertiesToConfig({ campaignsLinks: 'owner' }).sections.campaigns).toBeUndefined();
+    });
+
     it('has no Last click field', () => {
         expect(DEFAULT_CONFIG.sections.engagement.fields.lastClick).toBeUndefined();
     });

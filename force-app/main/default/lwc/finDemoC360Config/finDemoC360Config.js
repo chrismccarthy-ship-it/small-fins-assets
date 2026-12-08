@@ -78,6 +78,7 @@ export const DEFAULT_CONFIG = {
             limit: 5,
             openOnly: false,
             recordLinks: true,
+            linkFields: ['name'], // fields that open their record: name, account, owner
             fields: {
                 name: { show: true, label: 'Opportunity' },
                 stage: { show: true, label: 'Stage' },
@@ -99,6 +100,7 @@ export const DEFAULT_CONFIG = {
             link: { show: true, label: 'View all', objectApiName: 'Campaign' },
             limit: 5,
             recordLinks: true,
+            linkFields: ['name'], // fields that open their record: name
             fields: {
                 name: { show: true, label: 'Campaign' },
                 type: { show: true, label: 'Type' },
@@ -226,6 +228,80 @@ function numberOrNull(v) {
     return v !== null && v !== undefined && v !== '' && Number.isFinite(n) && n >= 0 ? n : null;
 }
 
+function normalizeKey(v) {
+    return typeof v === 'string' ? v.toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+}
+
+// App Builder "<Section>: open state" values. Default (or blank) leaves the configured default alone.
+const OPEN_MODES = {
+    expanded: { collapsible: true, expanded: true },
+    collapsed: { collapsible: true, expanded: false },
+    alwaysopen: { collapsible: false, expanded: true }
+};
+
+/**
+ * "name, stage=Phase, Close date" becomes the fields to show, in that order. A name may be a field key or its
+ * default label, in any case; "=Label" renames it. Unknown names are ignored. Returns null when nothing valid is listed,
+ * so the default fields stand.
+ */
+function parseFieldList(id, text) {
+    const known = DEFAULT_CONFIG.sections[id] && DEFAULT_CONFIG.sections[id].fields;
+    if (!known || !trimmed(text)) {
+        return null;
+    }
+    const lookup = {};
+    Object.keys(known).forEach((k) => {
+        lookup[normalizeKey(k)] = k;
+        lookup[normalizeKey(known[k].label)] = k;
+    });
+    const picked = {};
+    const order = [];
+    trimmed(text)
+        .split(/[,;\n]/)
+        .forEach((token) => {
+            const [rawName, ...rest] = token.split('=');
+            const key = lookup[normalizeKey(rawName)];
+            if (key && !order.includes(key)) {
+                order.push(key);
+                const label = trimmed(rest.join('='));
+                picked[key] = label ? { show: true, label } : { show: true };
+            }
+        });
+    if (!order.length) {
+        return null;
+    }
+    Object.keys(known).forEach((k) => {
+        if (!picked[k]) {
+            picked[k] = { show: false };
+        }
+    });
+    return { fields: picked, order };
+}
+
+const LINKABLE = { opportunities: ['name', 'account', 'owner'], campaigns: ['name'] };
+
+/** "name, account" becomes the fields that open their record. "none" turns all links off. Null leaves the default. */
+function parseLinkList(id, text) {
+    const known = DEFAULT_CONFIG.sections[id] && DEFAULT_CONFIG.sections[id].linkFields;
+    const t = trimmed(text);
+    if (!known || !t) {
+        return null;
+    }
+    if (normalizeKey(t) === 'none') {
+        return [];
+    }
+    const allowed = LINKABLE[id] || known;
+    const out = [];
+    t.split(/[,;\n]/).forEach((token) => {
+        const word = normalizeKey(token);
+        const key = allowed.find((a) => a === word || (a === 'name' && (word === 'opportunity' || word === 'campaign')));
+        if (key && !out.includes(key)) {
+            out.push(key);
+        }
+    });
+    return out.length ? out : null;
+}
+
 /**
  * Turns the Lightning App Builder properties of finDemoMember360 into a partial config.
  * A property that is undefined, blank or invalid is left out so the default (or a lower layer) stands.
@@ -253,6 +329,19 @@ export function propertiesToConfig(p) {
             s.heightPx = positiveInt(props[id + 'HeightPx']);
         } else if (props[id + 'HeightPx'] === 0 || props[id + 'HeightPx'] === '0') {
             s.heightPx = 0; // an explicit 0 means automatic height, even where the default is a fixed height
+        }
+        const open = OPEN_MODES[normalizeKey(props[id + 'Open'])];
+        if (open) {
+            Object.assign(s, open);
+        }
+        const picked = parseFieldList(id, props[id + 'Fields']);
+        if (picked) {
+            s.fields = picked.fields;
+            s.fieldOrder = picked.order;
+        }
+        const links = parseLinkList(id, props[id + 'Links']);
+        if (links) {
+            s.linkFields = links;
         }
         if (Object.keys(s).length) {
             out.sections[id] = s;
@@ -394,7 +483,10 @@ export function orderedSectionIds(config) {
 /** Visible fields of a section as [{ key, label }], in the order they are declared in the defaults. */
 export function visibleFields(section) {
     const fields = (section && section.fields) || {};
-    return Object.keys(fields)
+    const declared = Object.keys(fields);
+    const order = Array.isArray(section && section.fieldOrder) ? section.fieldOrder.filter((k) => declared.includes(k)) : [];
+    return order
+        .concat(declared.filter((k) => !order.includes(k)))
         .filter((k) => fields[k] && fields[k].show !== false)
         .map((k) => ({ key: k, label: fields[k].label || '' }));
 }

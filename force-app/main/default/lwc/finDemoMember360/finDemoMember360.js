@@ -73,6 +73,18 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
     @api campaignsTextColor;
     @api engagementTextColor;
     @api trendTextColor;
+    @api profileOpen;
+    @api loansOpen;
+    @api opportunitiesOpen;
+    @api campaignsOpen;
+    @api engagementOpen;
+    @api trendOpen;
+    @api profileFields;
+    @api opportunitiesFields;
+    @api campaignsFields;
+    @api engagementFields;
+    @api opportunitiesLinks;
+    @api campaignsLinks;
     @api profileHeightPx;
     @api loansHeightPx;
     @api opportunitiesHeightPx;
@@ -156,6 +168,8 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
             'profileTitle', 'loansTitle', 'opportunitiesTitle', 'campaignsTitle', 'engagementTitle', 'trendTitle',
             'profileColor', 'loansColor', 'opportunitiesColor', 'campaignsColor', 'engagementColor', 'trendColor',
             'profileTextColor', 'loansTextColor', 'opportunitiesTextColor', 'campaignsTextColor', 'engagementTextColor', 'trendTextColor',
+            'profileOpen', 'loansOpen', 'opportunitiesOpen', 'campaignsOpen', 'engagementOpen', 'trendOpen',
+            'profileFields', 'opportunitiesFields', 'campaignsFields', 'engagementFields', 'opportunitiesLinks', 'campaignsLinks',
             'profileHeightPx', 'loansHeightPx', 'opportunitiesHeightPx', 'campaignsHeightPx', 'engagementHeightPx', 'trendHeightPx',
             'opportunitiesLimit', 'campaignsLimit', 'trendMonths',
             'engagementRateValue', 'engagementRateChange', 'engagementRateBoxColor', 'visitsBoxColor', 'viewingBoxColor', 'visitsValue', 'visitsChange', 'topicsOfInterest',
@@ -494,6 +508,14 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
             });
     }
 
+    /** Fields of a table section that open their record. recordLinks false turns every link off. */
+    static linkSet(sec) {
+        if (sec.recordLinks === false) {
+            return new Set();
+        }
+        return new Set(Array.isArray(sec.linkFields) ? sec.linkFields : ['name']);
+    }
+
     static cell(key, label, type, value, extra) {
         const has = value !== undefined && value !== null && value !== '';
         return {
@@ -501,7 +523,8 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
             label,
             value,
             hasValue: has,
-            isLink: type === 'link' && has,
+            // a link needs a record to open; without an Id the value stays plain text
+            isLink: type === 'link' && has && !!(extra && extra.recordId),
             isCurrency: type === 'currency' && has,
             isDate: type === 'date' && has,
             isPercent: type === 'percent' && has,
@@ -515,14 +538,15 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
     opportunityTable(sec) {
         const items = (this.c360 && this.c360.opportunities) || [];
         const fields = visibleFields(sec).filter((f) => ['name', 'stage', 'amount', 'closeDate', 'probability', 'owner', 'account'].includes(f.key));
-        const links = sec.recordLinks !== false;
+        const linked = FinDemoMember360.linkSet(sec);
+        const L = (key) => (linked.has(key) ? 'link' : 'text');
         const C = FinDemoMember360.cell;
         const rows = items.map((o) => ({
             id: o.id,
             cells: fields.map((f) => {
                 switch (f.key) {
                     case 'name':
-                        return C(f.key, f.label, links ? 'link' : 'text', o.name, { recordId: o.id, objectApiName: 'Opportunity' });
+                        return C(f.key, f.label, L('name'), o.name, { recordId: o.id, objectApiName: 'Opportunity' });
                     case 'stage':
                         return C(f.key, f.label, 'text', o.stage);
                     case 'amount':
@@ -532,9 +556,9 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
                     case 'probability':
                         return C(f.key, f.label, 'percent', o.probability);
                     case 'owner':
-                        return C(f.key, f.label, 'text', o.ownerName);
+                        return C(f.key, f.label, L('owner'), o.ownerName, { recordId: o.ownerId, objectApiName: 'User' });
                     default:
-                        return C(f.key, f.label, 'text', o.accountName);
+                        return C(f.key, f.label, L('account'), o.accountName, { recordId: o.accountId, objectApiName: 'Account' });
                 }
             })
         }));
@@ -551,14 +575,14 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
     campaignTable(sec) {
         const items = (this.c360 && this.c360.campaigns) || [];
         const fields = visibleFields(sec).filter((f) => ['name', 'type', 'campaignStatus', 'memberStatus', 'responded', 'startDate'].includes(f.key));
-        const links = sec.recordLinks !== false;
+        const linked = FinDemoMember360.linkSet(sec);
         const C = FinDemoMember360.cell;
         const rows = items.map((c, i) => ({
             id: `${c.id}-${i}`,
             cells: fields.map((f) => {
                 switch (f.key) {
                     case 'name':
-                        return C(f.key, f.label, links ? 'link' : 'text', c.name, { recordId: c.id, objectApiName: 'Campaign' });
+                        return C(f.key, f.label, linked.has('name') ? 'link' : 'text', c.name, { recordId: c.id, objectApiName: 'Campaign' });
                     case 'type':
                         return C(f.key, f.label, 'text', c.type);
                     case 'campaignStatus':

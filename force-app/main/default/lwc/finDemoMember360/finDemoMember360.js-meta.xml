@@ -201,6 +201,90 @@
         description="Color of the title, labels and values in this section. Hex such as #181818, rgb(), a color name or an SLDS hook. Blank uses the theme text color."
       />
             <property
+        name="profileOpen"
+        type="String"
+        label="Profile: open state"
+        description="Default keeps the built in setting. Expanded or Collapsed sets how the section opens, and people can still toggle it. Always open removes the toggle."
+        default="Default"
+        datasource="Default,Expanded,Collapsed,Always open"
+      />
+            <property
+        name="loansOpen"
+        type="String"
+        label="Loans (RM Loan List): open state"
+        description="Default keeps the built in setting. Expanded or Collapsed sets how the section opens, and people can still toggle it. Always open removes the toggle."
+        default="Default"
+        datasource="Default,Expanded,Collapsed,Always open"
+      />
+            <property
+        name="opportunitiesOpen"
+        type="String"
+        label="Opportunities: open state"
+        description="Default keeps the built in setting. Expanded or Collapsed sets how the section opens, and people can still toggle it. Always open removes the toggle."
+        default="Default"
+        datasource="Default,Expanded,Collapsed,Always open"
+      />
+            <property
+        name="campaignsOpen"
+        type="String"
+        label="Campaigns: open state"
+        description="Default keeps the built in setting. Expanded or Collapsed sets how the section opens, and people can still toggle it. Always open removes the toggle."
+        default="Default"
+        datasource="Default,Expanded,Collapsed,Always open"
+      />
+            <property
+        name="engagementOpen"
+        type="String"
+        label="Web and portal engagement: open state"
+        description="Default keeps the built in setting. Expanded or Collapsed sets how the section opens, and people can still toggle it. Always open removes the toggle."
+        default="Default"
+        datasource="Default,Expanded,Collapsed,Always open"
+      />
+            <property
+        name="trendOpen"
+        type="String"
+        label="Trends: open state"
+        description="Default keeps the built in setting. Expanded or Collapsed sets how the section opens, and people can still toggle it. Always open removes the toggle."
+        default="Default"
+        datasource="Default,Expanded,Collapsed,Always open"
+      />
+            <property
+        name="profileFields"
+        type="String"
+        label="Profile: fields to show"
+        description="Comma separated, in display order: Phone, Email, Credit score, Last contact, Deposits, Lending, Products held, Open cases. Add =Label to rename, such as Phone=Mobile. Blank shows the defaults."
+      />
+            <property
+        name="opportunitiesFields"
+        type="String"
+        label="Opportunities: fields to show"
+        description="Comma separated, in display order: Opportunity, Stage, Amount, Close date, Probability, Owner, Account. Add =Label to rename. Blank shows the defaults."
+      />
+            <property
+        name="campaignsFields"
+        type="String"
+        label="Campaigns: fields to show"
+        description="Comma separated, in display order: Campaign, Type, Campaign status, Member status, Response, Started. Add =Label to rename. Blank shows the defaults."
+      />
+            <property
+        name="engagementFields"
+        type="String"
+        label="Engagement: boxes to show"
+        description="Comma separated, in display order: Engagement rate, Visits this month, Viewing. Add =Label to rename. Blank shows all three."
+      />
+            <property
+        name="opportunitiesLinks"
+        type="String"
+        label="Opportunities: record links"
+        description="Fields that open their record when clicked, comma separated: Opportunity, Account, Owner. Type none for no links. Blank links the opportunity name."
+      />
+            <property
+        name="campaignsLinks"
+        type="String"
+        label="Campaigns: record links"
+        description="Type Campaign to link the campaign name to its record, or none for no links. Blank links the campaign name."
+      />
+            <property
         name="profileHeightPx"
         type="Integer"
         label="Profile: height (px)"
