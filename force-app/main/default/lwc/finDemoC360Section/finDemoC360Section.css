@@ -1,5 +1,6 @@
 :host {
     display: block;
+    block-size: 100%;
 }
 
 /*
@@ -12,8 +13,7 @@
     --c360-surface: var(--slds-g-color-surface-container-1, #ffffff);
     box-sizing: border-box;
     color: var(--c360-text, inherit);
-    padding: var(--slds-g-spacing-3, 0.75rem) var(--slds-g-spacing-4, 1rem);
-    margin-block-end: var(--slds-g-spacing-4, 1rem);
+    padding: var(--slds-g-spacing-2, 0.5rem) var(--slds-g-spacing-3, 0.75rem);
     border-radius: var(--slds-g-radius-border-4, 1rem);
     background: var(--slds-g-color-surface-container-2, #f3f3f3);
     background: linear-gradient(
@@ -23,6 +23,10 @@
     );
     box-shadow: 0 var(--slds-g-sizing-border-1, 1px) var(--slds-g-sizing-border-2, 2px)
         color-mix(in srgb, var(--c360-accent) 12%, transparent);
+}
+
+.section:not(.section-fixed) {
+    block-size: 100%;
 }
 
 /* heightPx: header stays put, the body scrolls so every row stays reachable */
@@ -41,7 +45,7 @@
     display: flex;
     align-items: center;
     gap: var(--slds-g-spacing-2, 0.5rem);
-    margin-block-end: var(--slds-g-spacing-2, 0.5rem);
+    margin-block-end: var(--slds-g-spacing-1, 0.25rem);
 }
 
 .toggle {

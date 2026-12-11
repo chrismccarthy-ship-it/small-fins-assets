@@ -2,7 +2,7 @@ import { LightningElement, api } from 'lwc';
 import { safeColor } from 'c/finDemoC360Config';
 
 const W = 640;
-const H = 220;
+const H = 190;
 const PAD_T = 12;
 const PAD_B = 28;
 const PAD_R = 12;
@@ -24,7 +24,8 @@ function fmt(value, decimals) {
  * Multi-series line chart in plain SVG (no chart library, so it runs under Lightning Web Security).
  * `series` is [{ key, label, unit, decimals, color, points: [{ period: 'YYYY-MM-DD', value }] }].
  * scale 'normalized' draws each metric against its own min and max, so CSAT (1 to 5) and NPS
- * (-100 to 100) can share one chart; 'shared' uses one y axis for all visible series.
+ * (-100 to 100) can share one chart; 'shared' uses one y axis for all visible series; 'dual' puts the first
+ * visible series on the left axis and the second on the right (engagement rate % beside CSAT), any others unlabelled.
  */
 export default class FinDemoC360Trend extends LightningElement {
     @api series = [];
@@ -35,8 +36,16 @@ export default class FinDemoC360Trend extends LightningElement {
         return this.scale === 'shared';
     }
 
+    get dual() {
+        return this.scale === 'dual';
+    }
+
     get padL() {
-        return this.shared ? 40 : 12;
+        return this.shared || this.dual ? 40 : 12;
+    }
+
+    get padR() {
+        return this.dual ? 40 : PAD_R;
     }
 
     get viewBox() {
@@ -64,7 +73,7 @@ export default class FinDemoC360Trend extends LightningElement {
         const visible = all.filter((s) => !this.hiddenKeys.includes(s.key));
         const periods = Array.from(new Set(all.flatMap((s) => s.points.map((p) => String(p.period))))).sort();
         const n = periods.length;
-        const plotW = W - this.padL - PAD_R;
+        const plotW = W - this.padL - this.padR;
         const plotH = H - PAD_T - PAD_B;
         const xAt = (i) => this.padL + (n <= 1 ? plotW / 2 : (i * plotW) / (n - 1));
         const index = new Map(periods.map((p, i) => [p, i]));
@@ -78,10 +87,21 @@ export default class FinDemoC360Trend extends LightningElement {
             })
         );
         const range = (lo, hi) => (lo === hi ? [lo - 1, hi + 1] : [lo, hi]);
+        // dual: pad the axis a little so a line never sits on the frame
+        const padded = (s) => {
+            const values = s.points.map((p) => p.value);
+            const [lo, hi] = range(Math.min(...values), Math.max(...values));
+            const pad = (hi - lo) * 0.15;
+            return [lo - pad, hi + pad];
+        };
+        const baseY = PAD_T + plotH;
 
         const lines = visible.map((s) => {
             const values = s.points.map((p) => p.value);
-            const [lo, hi] = this.shared ? range(sharedMin, sharedMax) : range(Math.min(...values), Math.max(...values));
+            let [lo, hi] = this.shared ? range(sharedMin, sharedMax) : range(Math.min(...values), Math.max(...values));
+            if (this.dual) {
+                [lo, hi] = padded(s);
+            }
             const yAt = (v) => PAD_T + (1 - (v - lo) / (hi - lo)) * plotH;
             const pts = s.points.map((p) => ({ x: xAt(index.get(String(p.period))), y: yAt(p.value), p }));
             return {
@@ -89,6 +109,8 @@ export default class FinDemoC360Trend extends LightningElement {
                 lineStyle: `stroke: ${s.color}`,
                 dotStyle: `fill: ${s.color}`,
                 polyline: pts.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' '),
+                area: `${pts.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ')} ${pts[pts.length - 1].x.toFixed(1)},${baseY} ${pts[0].x.toFixed(1)},${baseY}`,
+                areaStyle: `fill: ${s.color}`,
                 dots: pts.map((q, i) => ({
                     key: `${s.key}-${i}`,
                     cx: q.x.toFixed(1),
@@ -109,11 +131,28 @@ export default class FinDemoC360Trend extends LightningElement {
             const [lo, hi] = range(sharedMin, sharedMax);
             yTicks = [0, 1, 2, 3].map((t) => {
                 const frac = t / 3;
-                return { key: `y${t}`, y: (PAD_T + (1 - frac) * plotH).toFixed(1), label: fmt(lo + frac * (hi - lo), 0) };
+                return { key: `y${t}`, x: 4, anchor: 'start', style: '', y: (PAD_T + (1 - frac) * plotH).toFixed(1), label: fmt(lo + frac * (hi - lo), 0) };
+            });
+        }
+        if (this.dual) {
+            yTicks = [];
+            visible.slice(0, 2).forEach((s, side) => {
+                const [lo, hi] = padded(s);
+                [0, 1, 2, 3].forEach((t) => {
+                    const frac = t / 3;
+                    yTicks.push({
+                        key: `y${side}-${t}`,
+                        x: side === 0 ? 4 : W - 4,
+                        anchor: side === 0 ? 'start' : 'end',
+                        style: `fill: ${s.color}`,
+                        y: (PAD_T + (1 - frac) * plotH).toFixed(1),
+                        label: `${fmt(lo + frac * (hi - lo), s.decimals)}${side === 0 ? s.unit || '' : ''}`
+                    });
+                });
             });
         }
         const grid = [0, 1, 2, 3].map((t) => ({ key: `g${t}`, y: (PAD_T + (t / 3) * plotH).toFixed(1) }));
-        return { lines, xLabels, yTicks, grid, left: this.padL, right: W - PAD_R, labelY: H - 8 };
+        return { lines, xLabels, yTicks, grid, left: this.padL, right: W - this.padR, labelY: H - 8 };
     }
 
     get chips() {
@@ -142,7 +181,8 @@ export default class FinDemoC360Trend extends LightningElement {
                 pressed: String(!off),
                 chipClass: off ? 'chip chip-off' : 'chip',
                 swatchStyle: `background: ${s.color}`,
-                cardStyle: `--stat-color: ${s.color}`
+                cardStyle: `--stat-color: ${s.color}`,
+                tip: `${s.label || s.key} ${fmt(last, s.decimals)}${s.unit || ''}, ${mom.text} vs last month${prev !== null ? `, last month ${fmt(prev, s.decimals)}${s.unit || ''}` : ''}`
             };
         });
     }
@@ -166,6 +206,9 @@ export default class FinDemoC360Trend extends LightningElement {
     }
 
     get scaleNote() {
+        if (this.dual) {
+            return 'Left axis and right axis follow the first and second metric.';
+        }
         return this.shared ? '' : 'Each metric is drawn against its own range.';
     }
 

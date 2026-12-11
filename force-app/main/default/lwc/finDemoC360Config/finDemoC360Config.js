@@ -62,13 +62,14 @@ export const DEFAULT_CONFIG = {
             expanded: false,
             color: '#0a7d74',
             textColor: '', // blank keeps the theme text color
-            heightPx: 320, // whole pixels; 0 or blank is auto
+            heightPx: 0, // whole pixels; 0 or blank is auto
             link: null,
             innerTitle: 'Loans'
         },
         cases: {
             show: true,
             title: 'Cases',
+            width: 'half', // full | half. Neighbouring half sections share a row, 50/50
             collapsible: true,
             expanded: true,
             color: '#b4233a',
@@ -83,7 +84,7 @@ export const DEFAULT_CONFIG = {
                 caseNumber: { show: true, label: 'Case' },
                 subject: { show: true, label: 'Subject' },
                 status: { show: true, label: 'Status' },
-                priority: { show: true, label: 'Priority' },
+                priority: { show: false, label: 'Priority' },
                 createdDate: { show: true, label: 'Opened' },
                 origin: { show: false, label: 'Origin' },
                 owner: { show: false, label: 'Owner' }
@@ -92,6 +93,7 @@ export const DEFAULT_CONFIG = {
         applications: {
             show: true,
             title: 'Applications',
+            width: 'half', // full | half. Neighbouring half sections share a row, 50/50
             collapsible: true,
             expanded: true,
             color: '#6d4c41',
@@ -104,7 +106,7 @@ export const DEFAULT_CONFIG = {
             fields: {
                 name: { show: true, label: 'Application' },
                 title: { show: true, label: 'Product' },
-                stage: { show: true, label: 'Stage' },
+                stage: { show: false, label: 'Stage' },
                 status: { show: true, label: 'Status' },
                 submissionDate: { show: true, label: 'Submitted' },
                 dueDate: { show: false, label: 'Due' }
@@ -113,6 +115,7 @@ export const DEFAULT_CONFIG = {
         opportunities: {
             show: true,
             title: 'Opportunities',
+            width: 'half', // full | half. Neighbouring half sections share a row, 50/50
             collapsible: true,
             expanded: true,
             color: '#5b4fcf',
@@ -128,7 +131,7 @@ export const DEFAULT_CONFIG = {
                 stage: { show: true, label: 'Stage' },
                 amount: { show: true, label: 'Amount' },
                 closeDate: { show: true, label: 'Close date' },
-                probability: { show: true, label: 'Probability' },
+                probability: { show: false, label: 'Probability' },
                 owner: { show: false, label: 'Owner' },
                 account: { show: false, label: 'Account' }
             }
@@ -136,6 +139,7 @@ export const DEFAULT_CONFIG = {
         campaigns: {
             show: true,
             title: 'Marketing campaigns',
+            width: 'half', // full | half. Neighbouring half sections share a row, 50/50
             collapsible: true,
             expanded: true,
             color: '#c25a00',
@@ -149,7 +153,7 @@ export const DEFAULT_CONFIG = {
                 name: { show: true, label: 'Campaign' },
                 type: { show: true, label: 'Type' },
                 campaignStatus: { show: false, label: 'Campaign status' },
-                memberStatus: { show: true, label: 'Member status' },
+                memberStatus: { show: false, label: 'Member status' },
                 responded: { show: true, label: 'Response' },
                 startDate: { show: true, label: 'Started' }
             }
@@ -180,7 +184,7 @@ export const DEFAULT_CONFIG = {
             topicsLabel: 'Topics of interest',
             articlesLabel: 'Articles viewed',
             fields: {
-                engagementRate: { show: true, label: 'Engagement rate' },
+                engagementRate: { show: false, label: 'Engagement rate' }, // the rate now lives in the trend chart; turn on for the gauge
                 visits: { show: true, label: 'Visits this month' },
                 viewing: { show: true, label: 'Viewing' }
             }
@@ -195,7 +199,7 @@ export const DEFAULT_CONFIG = {
             heightPx: 0, // whole pixels; 0 or blank is auto
             link: null,
             months: 24,
-            scale: 'normalized', // normalized | shared
+            scale: 'dual', // dual | normalized | shared. dual: first metric on the left axis, second on the right
             metrics: [
                 { key: 'engagement_rate', label: 'Engagement rate', unit: '%', decimals: 0, color: 'var(--slds-g-color-accent-1, #0b5cab)', show: true },
                 { key: 'csat', label: 'CSAT', unit: '/5', decimals: 1, color: 'var(--slds-g-color-success-1, #2e844a)', show: true },
@@ -373,6 +377,10 @@ export function propertiesToConfig(p) {
         }
         if (trimmed(props[id + 'TextColor'])) {
             s.textColor = trimmed(props[id + 'TextColor']);
+        }
+        const width = normalizeKey(props[id + 'Width']);
+        if (width === 'full' || width === 'half') {
+            s.width = width;
         }
         if (positiveInt(props[id + 'HeightPx']) !== null) {
             s.heightPx = positiveInt(props[id + 'HeightPx']);

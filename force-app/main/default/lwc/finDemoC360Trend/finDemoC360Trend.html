@@ -2,11 +2,12 @@
     <template lwc:if={hasData}>
         <div class="chips">
             <template for:each={chips} for:item="c">
-                <button key={c.key} type="button" class={c.chipClass} style={c.cardStyle} aria-pressed={c.pressed} data-key={c.key} onclick={handleChip}>
+                <button key={c.key} type="button" class={c.chipClass} style={c.cardStyle} aria-pressed={c.pressed} data-key={c.key} title={c.tip} onclick={handleChip}>
                     <span class="chip-head">
                         <span class="swatch" style={c.swatchStyle}></span>
                         <span class="chip-label">{c.label}</span>
                     </span>
+                    <span class="chip-row">
                     <span class="chip-value">{c.latest}</span>
                     <span class={c.momClass}>
                         <lightning-icon icon-name={c.momIcon} size="xx-small" variant={c.momVariant} alternative-text={c.momAlt}></lightning-icon>
@@ -14,6 +15,7 @@
                         <span class="chip-change">vs last month</span>
                     </span>
                     <span class="chip-prev">{c.prevText}</span>
+                    </span>
                 </button>
             </template>
         </div>
@@ -22,13 +24,14 @@
                 <line key={g.key} class="grid" x1={chart.left} x2={chart.right} y1={g.y} y2={g.y}></line>
             </template>
             <template for:each={chart.yTicks} for:item="t">
-                <text key={t.key} class="tick" x="4" y={t.y} dominant-baseline="middle">{t.label}</text>
+                <text key={t.key} class="tick" style={t.style} x={t.x} y={t.y} text-anchor={t.anchor} dominant-baseline="middle">{t.label}</text>
             </template>
             <template for:each={chart.xLabels} for:item="l">
                 <text key={l.key} class="tick" x={l.x} y={chart.labelY} text-anchor="middle">{l.label}</text>
             </template>
             <template for:each={chart.lines} for:item="line">
                 <g key={line.key}>
+                    <polygon class="area" style={line.areaStyle} points={line.area}></polygon>
                     <polyline class="line" style={line.lineStyle} points={line.polyline}></polyline>
                     <template for:each={line.dots} for:item="d">
                         <circle key={d.key} class="dot" style={line.dotStyle} cx={d.cx} cy={d.cy} r={d.r}>

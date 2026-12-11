@@ -4,4 +4,5 @@ import { LightningElement, api } from 'lwc';
 export default class RmLoanList extends LightningElement {
     @api recordId;
     @api cardTitle;
+    @api compact;
 }

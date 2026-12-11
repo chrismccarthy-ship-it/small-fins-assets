@@ -81,6 +81,9 @@ async function mount(props = {}, { data = DATA } = {}) {
     return el;
 }
 
+// the engagement rate gauge tile is off by default (the rate lives in the trend chart); these tests turn it on
+const GAUGE = { config: JSON.stringify({ sections: { engagement: { fields: { engagementRate: true } } } }) };
+
 const titles = (el) => [...el.shadowRoot.querySelectorAll('c-fin-demo-c360-section')].map((s) => s.title);
 
 describe('c-fin-demo-member-360 customer 360 config', () => {
@@ -206,7 +209,7 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
         expect(cases.rows[0].cells[0].url).toBe('/lightning/r/Case/500000000000009/view');
         expect(cases.moreText).toBe('Showing 1 of 3');
         const apps = tables[1];
-        expect(apps.columns.map((c) => c.label)).toEqual(['Application', 'Product', 'Stage', 'Status', 'Submitted']);
+        expect(apps.columns.map((c) => c.label)).toEqual(['Application', 'Product', 'Status', 'Submitted']);
         expect(apps.rows[0].cells.some((c) => c.isLink)).toBe(false);
         expect(apps.rows[0].cells[0].value).toBe('APP-00041');
     });
@@ -216,6 +219,33 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
         const req = JSON.parse(getData.getLastConfig().requestJson);
         expect(req.sections).toEqual(expect.arrayContaining(['cases', 'applications']));
         expect([req.caseLimit, req.openCasesOnly, req.applicationLimit]).toEqual([7, true, 4]);
+    });
+
+    it('lays sections out in two half width rows and keeps the rest full width', async () => {
+        const el = await mount({ showLoans: true });
+        const grid = el.shadowRoot.querySelector('.sections');
+        expect(grid).not.toBeNull();
+        const classOf = (id) => grid.querySelector('c-fin-demo-c360-section[data-id="' + id + '"]').className;
+        ['cases', 'applications', 'opportunities', 'campaigns'].forEach((id) => expect(classOf(id)).toBe('half'));
+        ['profile', 'loans', 'engagement', 'trend'].forEach((id) => expect(classOf(id)).toBe('full'));
+        const ids = [...grid.querySelectorAll('c-fin-demo-c360-section')].map((s) => s.dataset.id);
+        expect(ids.slice(ids.indexOf('cases'), ids.indexOf('cases') + 2)).toEqual(['cases', 'applications']);
+        expect(ids.slice(ids.indexOf('opportunities'), ids.indexOf('opportunities') + 2)).toEqual(['opportunities', 'campaigns']);
+    });
+
+    it('lets App Builder make a half section full width, and shows the loan list compact', async () => {
+        const el = await mount({ showLoans: true, casesWidth: 'Full', loansOpen: 'Expanded' });
+        expect(el.shadowRoot.querySelector('c-fin-demo-c360-section[data-id="cases"]').className).toBe('full');
+        expect(el.shadowRoot.querySelector('c-rm-loan-list').compact).toBe(true);
+    });
+
+    it('draws engagement rate and CSAT as one two axis chart, with the gauge tile off by default', async () => {
+        const el = await mount();
+        const trend = el.shadowRoot.querySelector('c-fin-demo-c360-trend');
+        expect(trend.scale).toBe('dual');
+        expect(trend.series.map((s) => s.key)).toEqual(['engagement_rate', 'csat']);
+        expect(el.shadowRoot.querySelector('svg.gauge')).toBeNull();
+        expect([...el.shadowRoot.querySelectorAll('.box .box-label')].map((n) => n.textContent)).toEqual(['Visits this month', 'Viewing']);
     });
 
     it('shows a logo instead of the photo when imageMode is logo', async () => {
@@ -239,7 +269,7 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
         const el = await mount();
         const rows = ['opportunities', 'campaigns'].map((id) => el.shadowRoot.querySelector('c-fin-demo-c360-section[data-id="' + id + '"] c-fin-demo-c360-rows'));
         expect(rows).toHaveLength(2);
-        expect(rows[0].columns.map((c) => c.key)).toEqual(['name', 'stage', 'amount', 'closeDate', 'probability']);
+        expect(rows[0].columns.map((c) => c.key)).toEqual(['name', 'stage', 'amount', 'closeDate']);
         expect(rows[0].rows[0].cells[0].url).toBe('/lightning/r/Opportunity/006000000000001/view');
         expect(rows[0].moreText).toBe('Showing 1 of 7');
         expect(rows[1].rows[0].cells.find((c) => c.key === 'responded').value).toBe('Responded');
@@ -265,7 +295,7 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
     });
 
     it('shows engagement as month over month trends, topics of interest and three real linked articles', async () => {
-        const el = await mount();
+        const el = await mount(GAUGE);
         const text = el.shadowRoot.textContent;
         expect(text).toContain('Up 14%');
         expect(text).toContain('Down 8%');
@@ -287,7 +317,7 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
     });
 
     it('shows engagement rate as a gauge, in three separate boxes with their own colors', async () => {
-        const el = await mount();
+        const el = await mount(GAUGE);
         const boxes = [...el.shadowRoot.querySelectorAll('.box')];
         expect(boxes.map((b) => b.querySelector('.box-label').textContent)).toEqual(['Engagement rate', 'Visits this month', 'Viewing']);
         const colors = boxes.map((b) => b.getAttribute('style'));
@@ -304,7 +334,7 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
     });
 
     it('tells one story: the rate line ends at the gauge value, one month change below it, with last month shown', async () => {
-        const el = await mount();
+        const el = await mount(GAUGE);
         const text = el.shadowRoot.textContent;
         expect(text).toContain('Last month 54%');
         expect(text).toContain('Last month 10 visits');
@@ -316,21 +346,22 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
     });
 
     it('lets App Builder change each box color, and ignores an unsafe one', async () => {
-        const el = await mount({ engagementRateBoxColor: '#112233', visitsBoxColor: 'teal', viewingBoxColor: 'red; background: url(x)' });
+        const el = await mount({ ...GAUGE, engagementRateBoxColor: '#112233', visitsBoxColor: 'teal', viewingBoxColor: 'red; background: url(x)' });
         const styles = [...el.shadowRoot.querySelectorAll('.box')].map((b) => b.getAttribute('style'));
         expect(styles).toEqual(['--c360-box: #112233', '--c360-box: teal', '--c360-box: #5b4fcf']);
     });
 
     it('clamps the gauge and shows n/a when the rate is not measured', async () => {
-        let el = await mount({ engagementRateValue: 140 });
+        let el = await mount({ ...GAUGE, engagementRateValue: 140 });
         expect(el.shadowRoot.querySelector('.gauge-text').textContent).toBe('100%');
         document.body.removeChild(el);
-        el = await mount({}, { data: { ...DATA, engagement: { ...DATA.engagement, engagementRate: null } } });
+        el = await mount({ ...GAUGE }, { data: { ...DATA, engagement: { ...DATA.engagement, engagementRate: null } } });
         expect(el.shadowRoot.querySelector('.gauge-text').textContent).toBe('n/a');
     });
 
     it('lets App Builder change the trend percents, topics and article titles and links', async () => {
         const el = await mount({
+            ...GAUGE,
             engagementRateChange: '-2.5',
             visitsChange: 21,
             topicsOfInterest: 'Jumbo loans; VA loans',
@@ -348,18 +379,18 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
         expect(links[1].getAttribute('href')).toBe('https://www.rocketmortgage.com/learn/what-is-escrow');
     });
 
-    it('gives each section its own color, lets each color and text color be changed, and caps Loans at 320px', async () => {
+    it('gives each section its own color, lets each color and text color be changed, and leaves Loans on automatic height', async () => {
         let el = await mount({ showLoans: true });
         let sections = [...el.shadowRoot.querySelectorAll('c-fin-demo-c360-section')];
         const colors = sections.map((s) => s.color);
         expect(new Set(colors).size).toBe(sections.length);
-        expect(sections.find((s) => s.title === 'Loans').heightPx).toBe(320);
+        expect(sections.find((s) => s.title === 'Loans').heightPx).toBe(0);
         document.body.removeChild(el);
-        el = await mount({ showLoans: true, loansColor: '#112233', loansTextColor: '#445566', loansHeightPx: 0, campaignsTextColor: 'red' });
+        el = await mount({ showLoans: true, loansColor: '#112233', loansTextColor: '#445566', loansHeightPx: 240, campaignsTextColor: 'red' });
         sections = [...el.shadowRoot.querySelectorAll('c-fin-demo-c360-section')];
         const loans = sections.find((s) => s.title === 'Loans');
         expect([loans.color, loans.textColor]).toEqual(['#112233', '#445566']);
-        expect(loans.heightPx).toBe(0);
+        expect(loans.heightPx).toBe(240);
         expect(sections.find((s) => s.title === 'Marketing campaigns').textColor).toBe('red');
     });
 
@@ -420,7 +451,7 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
         });
 
         it('shows typed engagement values instead of data and has no Last click', async () => {
-            const el = await mount({ engagementRateValue: 81, visitsValue: 14, topicsOfInterest: 'Wire limits, Open an account' });
+            const el = await mount({ ...GAUGE, engagementRateValue: 81, visitsValue: 14, topicsOfInterest: 'Wire limits, Open an account' });
             expect(el.shadowRoot.querySelector('.gauge-text').textContent).toBe('81%');
             const text = el.shadowRoot.textContent;
             expect(text).toContain('14');

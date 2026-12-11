@@ -93,6 +93,7 @@ Select the component in Lightning App Builder and use the properties pane. Defau
 | Section color          | `profileColor` ... `trendColor` (text). Each section has its own default color.                                           | blank = that section's default |
 | Section text color     | `profileTextColor` ... `trendTextColor` (text): title, labels and values in that section                                  | blank = theme text color |
 | Cases and Applications | `showCases`, `showApplications`, `casesTitle`, `casesColor`, `casesLimit`, `casesOpenOnly`, `casesFields`, `casesLinks` and the same for `applications*`. Cases are the member's account or contact cases, newest open first. Applications are standard `ApplicationForm` records for the account or submitted by the contact; two illustrative mortgage applications (no record links) appear when there are none and `data.sampleWhenEmpty` is on. | shown |
+| Width                  | `profileWidth` ... `trendWidth`: Default, Full or Half. Half sections share a row 50/50 (Cases with Applications, Opportunities with Campaigns by default) and stack to one column in a narrow region. | Default |
 | Open state             | `profileOpen`, `loansOpen`, `opportunitiesOpen`, `campaignsOpen`, `engagementOpen`, `trendOpen`: Default, Expanded, Collapsed or Always open. Expanded and Collapsed keep the toggle. | Default |
 | Fields to show         | `profileFields`, `opportunitiesFields`, `campaignsFields`, `engagementFields`: comma separated field names or labels, in the order to display. `name=New label` renames. Unlisted fields are hidden. | blank = default fields |
 | Record links           | `opportunitiesLinks`: Opportunity, Account, Owner (any mix, or `none`). `campaignsLinks`: Campaign or `none`. A value with no record Id stays plain text. | blank = name links |
@@ -302,3 +303,10 @@ npm run test:unit
 ```
 
 Jest mocks for `lightning/refresh`, `lightning/modal` and `lightning-empty-state` live in `jest-mocks/`, since `sfdx-lwc-jest` ships no stubs for them.
+
+## Compact layout
+
+- Rows: Cases and Applications share one row, Opportunities and Campaigns the next. Set `width` to `full` or `half` per section in JSON, or use the width property.
+- Default columns are trimmed so half width tables fit: Cases (Case, Subject, Status, Opened), Applications (Application, Product, Status, Submitted), Opportunities (Opportunity, Stage, Amount, Close date), Campaigns (Campaign, Type, Response, Started). Turn the others back on with the fields property.
+- Trends: engagement rate and CSAT share one two axis line chart (`scale: "dual"`, rate on the left, CSAT on the right) with a slim stat strip above it. The engagement gauge tile is off by default; add `engagementRate` back with the fields property.
+- Loans: the org-only `rmLoanList` has a `compact` option (balance, payment, rate and next due per loan, plus anything missing). Member 360 turns it on.

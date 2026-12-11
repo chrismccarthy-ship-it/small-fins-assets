@@ -64,9 +64,11 @@
                     </div>
                 </template>
 
+                <div class="sections">
                 <template for:each={sections} for:item="s">
                     <c-fin-demo-c360-section
                         key={s.id}
+                        class={s.hostClass}
                         data-id={s.id}
                         title={s.title}
                         color={s.color}
@@ -102,7 +104,7 @@
 
                         <template lwc:elseif={s.isLoans}>
                             <template lwc:if={s.loansOpen}>
-                                <c-rm-loan-list record-id={recordId} card-title={s.innerTitle}></c-rm-loan-list>
+                                <c-rm-loan-list record-id={recordId} card-title={s.innerTitle} compact></c-rm-loan-list>
                             </template>
                         </template>
 
@@ -243,6 +245,7 @@
                         </template>
                     </c-fin-demo-c360-section>
                 </template>
+                </div>
             </template>
         </div>
     </lightning-card>

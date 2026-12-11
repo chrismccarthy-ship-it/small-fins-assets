@@ -377,17 +377,41 @@
         description="Type Campaign to link the campaign name to its record, or none for no links. Blank links the campaign name."
       />
             <property
+        name="profileWidth"
+        type="String"
+        label="Profile: width"
+        description="Full spans the whole row. Half shares a row with the next Half section, 50/50. Default keeps the built in layout."
+        default="Default"
+        datasource="Default,Full,Half"
+      />
+            <property
         name="profileHeightPx"
         type="Integer"
         label="Profile: height (px)"
         description="Fixed section height in whole pixels. Blank or 0 is automatic. Content scrolls inside when it is taller."
       />
             <property
+        name="loansWidth"
+        type="String"
+        label="Loans (RM Loan List): width"
+        description="Full spans the whole row. Half shares a row with the next Half section, 50/50. Default keeps the built in layout."
+        default="Default"
+        datasource="Default,Full,Half"
+      />
+            <property
         name="loansHeightPx"
         type="Integer"
         label="Loans (RM Loan List): height (px)"
-        description="Fixed section height in whole pixels. The loan list scrolls inside it. Set 0 for automatic height."
-        default="320"
+        description="Fixed section height in whole pixels. The loan list scrolls inside it. 0 or blank is automatic height."
+        default="0"
+      />
+            <property
+        name="casesWidth"
+        type="String"
+        label="Cases: width"
+        description="Full spans the whole row. Half shares a row with the next Half section, 50/50. Default keeps the built in layout."
+        default="Default"
+        datasource="Default,Full,Half"
       />
             <property
         name="casesHeightPx"
@@ -396,10 +420,26 @@
         description="Fixed section height in whole pixels. Blank or 0 is automatic. Content scrolls inside when it is taller."
       />
             <property
+        name="applicationsWidth"
+        type="String"
+        label="Applications: width"
+        description="Full spans the whole row. Half shares a row with the next Half section, 50/50. Default keeps the built in layout."
+        default="Default"
+        datasource="Default,Full,Half"
+      />
+            <property
         name="applicationsHeightPx"
         type="Integer"
         label="Applications: height (px)"
         description="Fixed section height in whole pixels. Blank or 0 is automatic. Content scrolls inside when it is taller."
+      />
+            <property
+        name="opportunitiesWidth"
+        type="String"
+        label="Opportunities: width"
+        description="Full spans the whole row. Half shares a row with the next Half section, 50/50. Default keeps the built in layout."
+        default="Default"
+        datasource="Default,Full,Half"
       />
             <property
         name="opportunitiesHeightPx"
@@ -408,16 +448,40 @@
         description="Fixed section height in whole pixels. Blank or 0 is automatic. Content scrolls inside when it is taller."
       />
             <property
+        name="campaignsWidth"
+        type="String"
+        label="Campaigns: width"
+        description="Full spans the whole row. Half shares a row with the next Half section, 50/50. Default keeps the built in layout."
+        default="Default"
+        datasource="Default,Full,Half"
+      />
+            <property
         name="campaignsHeightPx"
         type="Integer"
         label="Marketing campaigns: height (px)"
         description="Fixed section height in whole pixels. Blank or 0 is automatic. Content scrolls inside when it is taller."
       />
             <property
+        name="engagementWidth"
+        type="String"
+        label="Engagement: width"
+        description="Full spans the whole row. Half shares a row with the next Half section, 50/50. Default keeps the built in layout."
+        default="Default"
+        datasource="Default,Full,Half"
+      />
+            <property
         name="engagementHeightPx"
         type="Integer"
         label="Web and portal engagement: height (px)"
         description="Fixed section height in whole pixels. Blank or 0 is automatic. Content scrolls inside when it is taller."
+      />
+            <property
+        name="trendWidth"
+        type="String"
+        label="Trends: width"
+        description="Full spans the whole row. Half shares a row with the next Half section, 50/50. Default keeps the built in layout."
+        default="Default"
+        datasource="Default,Full,Half"
       />
             <property
         name="trendHeightPx"

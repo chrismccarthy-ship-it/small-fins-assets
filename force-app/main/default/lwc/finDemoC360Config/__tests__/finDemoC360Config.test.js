@@ -79,7 +79,7 @@ describe('finDemoC360Config', () => {
     it('lists visible fields with labels', () => {
         const merged = mergeConfig(DEFAULT_CONFIG, { sections: { opportunities: { fields: { owner: true, amount: false } } } });
         const keys = visibleFields(merged.sections.opportunities).map((f) => f.key);
-        expect(keys).toEqual(['name', 'stage', 'closeDate', 'probability', 'owner']);
+        expect(keys).toEqual(['name', 'stage', 'closeDate', 'owner']);
     });
 
     it('builds the Apex request from shown sections and metrics', () => {
@@ -163,8 +163,7 @@ describe('finDemoC360Config', () => {
         expect(cfg.sections.trend).toEqual({ heightPx: 0 }); // an explicit 0 means auto
         expect(cfg.sections.campaigns).toBeUndefined();
         expect(cfg.sections.loans.heightPx).toBe(99);
-        ['profile', 'opportunities', 'campaigns', 'engagement', 'trend'].forEach((id) => expect(DEFAULT_CONFIG.sections[id].heightPx).toBe(0));
-        expect(DEFAULT_CONFIG.sections.loans.heightPx).toBe(320); // the loan list is capped by default
+        ['profile', 'loans', 'opportunities', 'campaigns', 'engagement', 'trend'].forEach((id) => expect(DEFAULT_CONFIG.sections[id].heightPx).toBe(0));
     });
 
     it('only allows http, https and root-relative links', () => {
@@ -210,8 +209,8 @@ describe('finDemoC360Config', () => {
         expect(cases.title).toBe('Cases');
         expect(applications.title).toBe('Applications');
         expect(new Set(Object.values(DEFAULT_CONFIG.sections).map((s) => s.color)).size).toBe(8);
-        expect(visibleFields(cases).map((f) => f.key)).toEqual(['caseNumber', 'subject', 'status', 'priority', 'createdDate']);
-        expect(visibleFields(applications).map((f) => f.key)).toEqual(['name', 'title', 'stage', 'status', 'submissionDate']);
+        expect(visibleFields(cases).map((f) => f.key)).toEqual(['caseNumber', 'subject', 'status', 'createdDate']);
+        expect(visibleFields(applications).map((f) => f.key)).toEqual(['name', 'title', 'status', 'submissionDate']);
         const req = buildRequest(mergeConfig(DEFAULT_CONFIG, propertiesToConfig({ casesLimit: 9, casesOpenOnly: true, applicationsLimit: 3 })));
         expect([req.caseLimit, req.openCasesOnly, req.applicationLimit]).toEqual([9, true, 3]);
         expect(buildRequest(mergeConfig(DEFAULT_CONFIG, { sections: { cases: false, applications: false } })).sections).not.toContain('cases');
@@ -223,6 +222,28 @@ describe('finDemoC360Config', () => {
         expect(cfg.sections.cases.linkFields).toEqual(['caseNumber', 'owner']);
         expect(cfg.sections.cases.expanded).toBe(false);
         expect(cfg.sections.applications.linkFields).toEqual(['title']);
+    });
+
+    it('pairs cases with applications and opportunities with campaigns in half width rows', () => {
+        const half = Object.keys(DEFAULT_CONFIG.sections).filter((id) => DEFAULT_CONFIG.sections[id].width === 'half');
+        expect(half).toEqual(['cases', 'applications', 'opportunities', 'campaigns']);
+        const order = orderedSectionIds(DEFAULT_CONFIG);
+        expect(order.indexOf('applications')).toBe(order.indexOf('cases') + 1);
+        expect(order.indexOf('campaigns')).toBe(order.indexOf('opportunities') + 1);
+    });
+
+    it('lets App Builder set a section width and ignores anything else', () => {
+        const cfg = propertiesToConfig({ casesWidth: 'Full', trendWidth: 'half', profileWidth: 'Default', loansWidth: 'wide' });
+        expect(cfg.sections.cases.width).toBe('full');
+        expect(cfg.sections.trend.width).toBe('half');
+        expect(cfg.sections.profile).toBeUndefined();
+        expect(cfg.sections.loans).toBeUndefined();
+    });
+
+    it('draws the trend on two axes by default and hides the engagement gauge tile', () => {
+        expect(DEFAULT_CONFIG.sections.trend.scale).toBe('dual');
+        expect(DEFAULT_CONFIG.sections.engagement.fields.engagementRate.show).toBe(false);
+        expect(visibleFields(DEFAULT_CONFIG.sections.engagement).map((f) => f.key)).toEqual(['visits', 'viewing']);
     });
 
     it('has no Last click field', () => {

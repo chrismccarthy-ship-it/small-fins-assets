@@ -81,6 +81,14 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
     @api campaignsTextColor;
     @api engagementTextColor;
     @api trendTextColor;
+    @api profileWidth;
+    @api loansWidth;
+    @api casesWidth;
+    @api applicationsWidth;
+    @api opportunitiesWidth;
+    @api campaignsWidth;
+    @api engagementWidth;
+    @api trendWidth;
     @api profileOpen;
     @api loansOpen;
     @api casesOpen;
@@ -187,6 +195,7 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
             'profileTitle', 'loansTitle', 'casesTitle', 'applicationsTitle', 'opportunitiesTitle', 'campaignsTitle', 'engagementTitle', 'trendTitle',
             'profileColor', 'loansColor', 'casesColor', 'applicationsColor', 'opportunitiesColor', 'campaignsColor', 'engagementColor', 'trendColor',
             'profileTextColor', 'loansTextColor', 'casesTextColor', 'applicationsTextColor', 'opportunitiesTextColor', 'campaignsTextColor', 'engagementTextColor', 'trendTextColor',
+            'profileWidth', 'loansWidth', 'casesWidth', 'applicationsWidth', 'opportunitiesWidth', 'campaignsWidth', 'engagementWidth', 'trendWidth',
             'profileOpen', 'loansOpen', 'casesOpen', 'applicationsOpen', 'opportunitiesOpen', 'campaignsOpen', 'engagementOpen', 'trendOpen',
             'profileFields', 'casesFields', 'applicationsFields', 'opportunitiesFields', 'campaignsFields', 'engagementFields', 'casesLinks', 'applicationsLinks', 'opportunitiesLinks', 'campaignsLinks',
             'profileHeightPx', 'loansHeightPx', 'casesHeightPx', 'applicationsHeightPx', 'opportunitiesHeightPx', 'campaignsHeightPx', 'engagementHeightPx', 'trendHeightPx',
@@ -459,6 +468,7 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
             heightPx: Math.floor(Number(sec.heightPx)) > 0 ? Math.floor(Number(sec.heightPx)) : 0,
             collapsible,
             expanded: collapsible ? expanded : true,
+            hostClass: sec.width === 'half' ? 'half' : 'full',
             linkLabel: link ? link.label || 'View all' : '',
             isProfile: id === 'profile',
             isLoans: id === 'loans',
@@ -813,7 +823,7 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
                 color: m.color,
                 points: byKey.get(m.key).points.map((p) => ({ period: p.period, value: p.value }))
             }));
-        return { series: this.alignRateSeries(series), scale: sec.scale === 'shared' ? 'shared' : 'normalized' };
+        return { series: this.alignRateSeries(series), scale: ['shared', 'dual'].includes(sec.scale) ? sec.scale : 'normalized' };
     }
 
     /** With generated data, end the engagement rate line at the gauge value, one month change below it. */

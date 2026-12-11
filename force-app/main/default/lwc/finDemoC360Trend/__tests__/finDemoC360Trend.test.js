@@ -79,6 +79,21 @@ describe('c-fin-demo-c360-trend', () => {
         expect(card.querySelector('.mom').className).toContain('mom-down');
     });
 
+    it('draws two series on their own left and right axes with a filled area under each line', async () => {
+        const el = mount({ series: SERIES, scale: 'dual' });
+        await flush();
+        const ticks = [...el.shadowRoot.querySelectorAll('text.tick')].filter((t) => t.getAttribute('text-anchor') !== 'middle');
+        const left = ticks.filter((t) => t.getAttribute('text-anchor') === 'start');
+        const right = ticks.filter((t) => t.getAttribute('text-anchor') === 'end');
+        expect(left).toHaveLength(4);
+        expect(right).toHaveLength(4);
+        expect(left[0].getAttribute('style')).not.toBe(right[0].getAttribute('style'));
+        expect(el.shadowRoot.querySelectorAll('polygon.area')).toHaveLength(SERIES.length);
+        expect(el.shadowRoot.querySelectorAll('polyline')).toHaveLength(SERIES.length);
+        expect(el.shadowRoot.querySelector('polyline').getAttribute('points')).not.toContain('NaN');
+        expect(el.shadowRoot.querySelector('.note').textContent).toContain('Left axis');
+    });
+
     it('adds y axis labels only on a shared scale', async () => {
         const el = mount({ series: SERIES, scale: 'shared' });
         await flush();
