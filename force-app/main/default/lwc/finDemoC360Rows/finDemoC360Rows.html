@@ -30,6 +30,9 @@
                                         <template lwc:elseif={cell.isDate}>
                                             <lightning-formatted-date-time value={cell.value} year="numeric" month="short" day="numeric" time-zone="UTC"></lightning-formatted-date-time>
                                         </template>
+                                        <template lwc:elseif={cell.isDateTime}>
+                                            <lightning-formatted-date-time value={cell.value} year="numeric" month="short" day="numeric"></lightning-formatted-date-time>
+                                        </template>
                                         <template lwc:elseif={cell.isPercent}>
                                             <lightning-formatted-number value={cell.value} format-style="percent-fixed" maximum-fraction-digits="0"></lightning-formatted-number>
                                         </template>

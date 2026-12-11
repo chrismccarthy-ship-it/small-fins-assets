@@ -3,7 +3,7 @@
 
 const BLOCKED_KEYS = ['__proto__', 'constructor', 'prototype'];
 
-export const SECTION_IDS = ['profile', 'loans', 'opportunities', 'campaigns', 'engagement', 'trend'];
+export const SECTION_IDS = ['profile', 'loans', 'cases', 'applications', 'opportunities', 'campaigns', 'engagement', 'trend'];
 
 export const DEFAULT_RATE_CHANGE = 14; // engagement rate, percent up from the prior month
 export const DEFAULT_VISITS_CHANGE = -8; // visits, percent down from the prior month
@@ -65,6 +65,50 @@ export const DEFAULT_CONFIG = {
             heightPx: 320, // whole pixels; 0 or blank is auto
             link: null,
             innerTitle: 'Loans'
+        },
+        cases: {
+            show: true,
+            title: 'Cases',
+            collapsible: true,
+            expanded: true,
+            color: '#b4233a',
+            textColor: '', // blank keeps the theme text color
+            heightPx: 0, // whole pixels; 0 or blank is auto
+            link: { show: true, label: 'View all', objectApiName: 'Case' },
+            limit: 5,
+            openOnly: false,
+            recordLinks: true,
+            linkFields: ['caseNumber'], // fields that open their record: caseNumber, subject, owner
+            fields: {
+                caseNumber: { show: true, label: 'Case' },
+                subject: { show: true, label: 'Subject' },
+                status: { show: true, label: 'Status' },
+                priority: { show: true, label: 'Priority' },
+                createdDate: { show: true, label: 'Opened' },
+                origin: { show: false, label: 'Origin' },
+                owner: { show: false, label: 'Owner' }
+            }
+        },
+        applications: {
+            show: true,
+            title: 'Applications',
+            collapsible: true,
+            expanded: true,
+            color: '#6d4c41',
+            textColor: '', // blank keeps the theme text color
+            heightPx: 0, // whole pixels; 0 or blank is auto
+            link: { show: true, label: 'View all', objectApiName: 'ApplicationForm' },
+            limit: 5,
+            recordLinks: true,
+            linkFields: ['name'], // fields that open their record: name, title
+            fields: {
+                name: { show: true, label: 'Application' },
+                title: { show: true, label: 'Product' },
+                stage: { show: true, label: 'Stage' },
+                status: { show: true, label: 'Status' },
+                submissionDate: { show: true, label: 'Submitted' },
+                dueDate: { show: false, label: 'Due' }
+            }
         },
         opportunities: {
             show: true,
@@ -278,7 +322,7 @@ function parseFieldList(id, text) {
     return { fields: picked, order };
 }
 
-const LINKABLE = { opportunities: ['name', 'account', 'owner'], campaigns: ['name'] };
+const LINKABLE = { opportunities: ['name', 'account', 'owner'], campaigns: ['name'], cases: ['caseNumber', 'subject', 'owner'], applications: ['name', 'title'] };
 
 /** "name, account" becomes the fields that open their record. "none" turns all links off. Null leaves the default. */
 function parseLinkList(id, text) {
@@ -291,10 +335,15 @@ function parseLinkList(id, text) {
         return [];
     }
     const allowed = LINKABLE[id] || known;
+    const labels = {};
+    Object.keys(DEFAULT_CONFIG.sections[id].fields || {}).forEach((k) => {
+        labels[normalizeKey(DEFAULT_CONFIG.sections[id].fields[k].label)] = k;
+    });
     const out = [];
     t.split(/[,;\n]/).forEach((token) => {
         const word = normalizeKey(token);
-        const key = allowed.find((a) => a === word || (a === 'name' && (word === 'opportunity' || word === 'campaign')));
+        const byLabel = labels[word]; // a field's default label, such as Case or Product
+        const key = allowed.find((a) => a === byLabel || normalizeKey(a) === word);
         if (key && !out.includes(key)) {
             out.push(key);
         }
@@ -349,6 +398,8 @@ export function propertiesToConfig(p) {
     });
     const limits = [
         ['opportunities', 'limit', props.opportunitiesLimit],
+        ['cases', 'limit', props.casesLimit],
+        ['applications', 'limit', props.applicationsLimit],
         ['campaigns', 'limit', props.campaignsLimit],
         ['trend', 'months', props.trendMonths]
     ];
@@ -357,6 +408,9 @@ export function propertiesToConfig(p) {
             out.sections[id] = { ...out.sections[id], [key]: positiveInt(v) };
         }
     });
+    if (typeof props.casesOpenOnly === 'boolean') {
+        out.sections.cases = { ...out.sections.cases, openOnly: props.casesOpenOnly };
+    }
     const overrides = {};
     if (numberOrNull(props.engagementRateValue) !== null) {
         overrides.engagementRate = Math.min(100, numberOrNull(props.engagementRateValue));
@@ -494,13 +548,16 @@ export function visibleFields(section) {
 /** Request sent to Apex: only sections that need server data, and only when shown. */
 export function buildRequest(config) {
     const s = config.sections;
-    const sections = ['opportunities', 'campaigns', 'engagement', 'trend'].filter((id) => s[id] && s[id].show !== false);
+    const sections = ['opportunities', 'cases', 'applications', 'campaigns', 'engagement', 'trend'].filter((id) => s[id] && s[id].show !== false);
     const metrics = ((s.trend && s.trend.metrics) || []).filter((m) => m && m.key && m.show !== false);
     return {
         sections,
         opportunityLimit: Number(s.opportunities.limit) || 5,
         openOpportunitiesOnly: s.opportunities.openOnly === true,
         campaignLimit: Number(s.campaigns.limit) || 5,
+        caseLimit: Number(s.cases && s.cases.limit) || 5,
+        openCasesOnly: !!(s.cases && s.cases.openOnly === true),
+        applicationLimit: Number(s.applications && s.applications.limit) || 5,
         months: Number(s.trend.months) || 24,
         metricKeys: metrics.map((m) => m.key),
         activityDays: Number(s.engagement.activityDays) || 30,

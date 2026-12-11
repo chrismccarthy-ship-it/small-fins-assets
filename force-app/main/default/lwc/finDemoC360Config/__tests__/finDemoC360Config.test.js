@@ -72,8 +72,8 @@ describe('finDemoC360Config', () => {
     });
 
     it('orders sections: configured first, the rest after, unknown dropped', () => {
-        expect(orderedSectionIds({ order: ['trend', 'nope', 'profile'] })).toEqual(['trend', 'profile', 'loans', 'opportunities', 'campaigns', 'engagement']);
-        expect(orderedSectionIds({})).toEqual(['profile', 'loans', 'opportunities', 'campaigns', 'engagement', 'trend']);
+        expect(orderedSectionIds({ order: ['trend', 'nope', 'profile'] })).toEqual(['trend', 'profile', 'loans', 'cases', 'applications', 'opportunities', 'campaigns', 'engagement']);
+        expect(orderedSectionIds({})).toEqual(['profile', 'loans', 'cases', 'applications', 'opportunities', 'campaigns', 'engagement', 'trend']);
     });
 
     it('lists visible fields with labels', () => {
@@ -84,11 +84,11 @@ describe('finDemoC360Config', () => {
 
     it('builds the Apex request from shown sections and metrics', () => {
         const req = buildRequest(DEFAULT_CONFIG);
-        expect(req.sections).toEqual(['opportunities', 'campaigns', 'engagement', 'trend']);
+        expect(req.sections).toEqual(['opportunities', 'cases', 'applications', 'campaigns', 'engagement', 'trend']);
         expect(req.metricKeys).toEqual(['engagement_rate', 'csat', 'nps']);
         expect(req.months).toBe(24);
         const slim = buildRequest(mergeConfig(DEFAULT_CONFIG, { sections: { trend: false, campaigns: false, opportunities: { limit: 10, openOnly: true } } }));
-        expect(slim.sections).toEqual(['opportunities', 'engagement']);
+        expect(slim.sections).toEqual(['opportunities', 'cases', 'applications', 'engagement']);
         expect(slim.opportunityLimit).toBe(10);
         expect(slim.openOpportunitiesOnly).toBe(true);
     });
@@ -203,6 +203,26 @@ describe('finDemoC360Config', () => {
         expect(propertiesToConfig({ opportunitiesLinks: 'Opportunity, Account, owner, bogus' }).sections.opportunities.linkFields).toEqual(['name', 'account', 'owner']);
         expect(propertiesToConfig({ opportunitiesLinks: 'none' }).sections.opportunities.linkFields).toEqual([]);
         expect(propertiesToConfig({ campaignsLinks: 'owner' }).sections.campaigns).toBeUndefined();
+    });
+
+    it('adds cases and applications with their own colors, fields and limits', () => {
+        const { cases, applications } = DEFAULT_CONFIG.sections;
+        expect(cases.title).toBe('Cases');
+        expect(applications.title).toBe('Applications');
+        expect(new Set(Object.values(DEFAULT_CONFIG.sections).map((s) => s.color)).size).toBe(8);
+        expect(visibleFields(cases).map((f) => f.key)).toEqual(['caseNumber', 'subject', 'status', 'priority', 'createdDate']);
+        expect(visibleFields(applications).map((f) => f.key)).toEqual(['name', 'title', 'stage', 'status', 'submissionDate']);
+        const req = buildRequest(mergeConfig(DEFAULT_CONFIG, propertiesToConfig({ casesLimit: 9, casesOpenOnly: true, applicationsLimit: 3 })));
+        expect([req.caseLimit, req.openCasesOnly, req.applicationLimit]).toEqual([9, true, 3]);
+        expect(buildRequest(mergeConfig(DEFAULT_CONFIG, { sections: { cases: false, applications: false } })).sections).not.toContain('cases');
+    });
+
+    it('lets App Builder pick case fields, links and open state', () => {
+        const cfg = mergeConfig(DEFAULT_CONFIG, propertiesToConfig({ casesFields: 'Subject, Case, Owner', casesLinks: 'Case, Owner', casesOpen: 'Collapsed', applicationsLinks: 'Product' }));
+        expect(visibleFields(cfg.sections.cases).map((f) => f.key)).toEqual(['subject', 'caseNumber', 'owner']);
+        expect(cfg.sections.cases.linkFields).toEqual(['caseNumber', 'owner']);
+        expect(cfg.sections.cases.expanded).toBe(false);
+        expect(cfg.sections.applications.linkFields).toEqual(['title']);
     });
 
     it('has no Last click field', () => {

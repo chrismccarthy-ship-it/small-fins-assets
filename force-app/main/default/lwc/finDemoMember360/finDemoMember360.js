@@ -35,7 +35,7 @@ const OPTIONAL_FIELDS = [
     ACCOUNT_NAME_FIELD
 ];
 
-const SERVER_SECTIONS = ['opportunities', 'campaigns', 'engagement', 'trend'];
+const SERVER_SECTIONS = ['opportunities', 'cases', 'applications', 'campaigns', 'engagement', 'trend'];
 
 export default class FinDemoMember360 extends NavigationMixin(LightningElement) {
     @api recordId;
@@ -51,46 +51,65 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
     // Layered under the named and inline config, see propertiesToConfig.
     @api showProfile;
     @api showLoans;
+    @api showCases;
+    @api showApplications;
     @api showOpportunities;
     @api showCampaigns;
     @api showEngagement;
     @api showTrend;
     @api profileTitle;
     @api loansTitle;
+    @api casesTitle;
+    @api applicationsTitle;
     @api opportunitiesTitle;
     @api campaignsTitle;
     @api engagementTitle;
     @api trendTitle;
     @api profileColor;
     @api loansColor;
+    @api casesColor;
+    @api applicationsColor;
     @api opportunitiesColor;
     @api campaignsColor;
     @api engagementColor;
     @api trendColor;
     @api profileTextColor;
     @api loansTextColor;
+    @api casesTextColor;
+    @api applicationsTextColor;
     @api opportunitiesTextColor;
     @api campaignsTextColor;
     @api engagementTextColor;
     @api trendTextColor;
     @api profileOpen;
     @api loansOpen;
+    @api casesOpen;
+    @api applicationsOpen;
     @api opportunitiesOpen;
     @api campaignsOpen;
     @api engagementOpen;
     @api trendOpen;
     @api profileFields;
+    @api casesFields;
+    @api applicationsFields;
     @api opportunitiesFields;
     @api campaignsFields;
     @api engagementFields;
+    @api casesLinks;
+    @api applicationsLinks;
     @api opportunitiesLinks;
     @api campaignsLinks;
     @api profileHeightPx;
     @api loansHeightPx;
+    @api casesHeightPx;
+    @api applicationsHeightPx;
     @api opportunitiesHeightPx;
     @api campaignsHeightPx;
     @api engagementHeightPx;
     @api trendHeightPx;
+    @api casesLimit;
+    @api applicationsLimit;
+    @api casesOpenOnly;
     @api opportunitiesLimit;
     @api campaignsLimit;
     @api trendMonths;
@@ -164,14 +183,14 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
 
     builderProps() {
         const names = [
-            'showProfile', 'showLoans', 'showOpportunities', 'showCampaigns', 'showEngagement', 'showTrend',
-            'profileTitle', 'loansTitle', 'opportunitiesTitle', 'campaignsTitle', 'engagementTitle', 'trendTitle',
-            'profileColor', 'loansColor', 'opportunitiesColor', 'campaignsColor', 'engagementColor', 'trendColor',
-            'profileTextColor', 'loansTextColor', 'opportunitiesTextColor', 'campaignsTextColor', 'engagementTextColor', 'trendTextColor',
-            'profileOpen', 'loansOpen', 'opportunitiesOpen', 'campaignsOpen', 'engagementOpen', 'trendOpen',
-            'profileFields', 'opportunitiesFields', 'campaignsFields', 'engagementFields', 'opportunitiesLinks', 'campaignsLinks',
-            'profileHeightPx', 'loansHeightPx', 'opportunitiesHeightPx', 'campaignsHeightPx', 'engagementHeightPx', 'trendHeightPx',
-            'opportunitiesLimit', 'campaignsLimit', 'trendMonths',
+            'showProfile', 'showLoans', 'showCases', 'showApplications', 'showOpportunities', 'showCampaigns', 'showEngagement', 'showTrend',
+            'profileTitle', 'loansTitle', 'casesTitle', 'applicationsTitle', 'opportunitiesTitle', 'campaignsTitle', 'engagementTitle', 'trendTitle',
+            'profileColor', 'loansColor', 'casesColor', 'applicationsColor', 'opportunitiesColor', 'campaignsColor', 'engagementColor', 'trendColor',
+            'profileTextColor', 'loansTextColor', 'casesTextColor', 'applicationsTextColor', 'opportunitiesTextColor', 'campaignsTextColor', 'engagementTextColor', 'trendTextColor',
+            'profileOpen', 'loansOpen', 'casesOpen', 'applicationsOpen', 'opportunitiesOpen', 'campaignsOpen', 'engagementOpen', 'trendOpen',
+            'profileFields', 'casesFields', 'applicationsFields', 'opportunitiesFields', 'campaignsFields', 'engagementFields', 'casesLinks', 'applicationsLinks', 'opportunitiesLinks', 'campaignsLinks',
+            'profileHeightPx', 'loansHeightPx', 'casesHeightPx', 'applicationsHeightPx', 'opportunitiesHeightPx', 'campaignsHeightPx', 'engagementHeightPx', 'trendHeightPx',
+            'opportunitiesLimit', 'campaignsLimit', 'casesLimit', 'applicationsLimit', 'casesOpenOnly', 'trendMonths',
             'engagementRateValue', 'engagementRateChange', 'engagementRateBoxColor', 'visitsBoxColor', 'viewingBoxColor', 'visitsValue', 'visitsChange', 'topicsOfInterest',
             'article1Title', 'article1Url', 'article2Title', 'article2Url', 'article3Title', 'article3Url',
             'trendEngagementRate', 'trendCsat', 'trendNps', 'imageUrl', 'imageType'
@@ -443,6 +462,8 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
             linkLabel: link ? link.label || 'View all' : '',
             isProfile: id === 'profile',
             isLoans: id === 'loans',
+            isCases: id === 'cases',
+            isApplications: id === 'applications',
             isOpportunities: id === 'opportunities',
             isCampaigns: id === 'campaigns',
             isEngagement: id === 'engagement',
@@ -459,6 +480,10 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
                 return { ...base, facts: this.profileFacts(sec) };
             case 'loans':
                 return { ...base, innerTitle: sec.innerTitle || 'Loans', loansOpen: base.expanded };
+            case 'cases':
+                return { ...base, ...this.caseTable(sec) };
+            case 'applications':
+                return { ...base, ...this.applicationTable(sec) };
             case 'opportunities':
                 return { ...base, ...this.opportunityTable(sec) };
             case 'campaigns':
@@ -527,6 +552,7 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
             isLink: type === 'link' && has && !!(extra && extra.recordId),
             isCurrency: type === 'currency' && has,
             isDate: type === 'date' && has,
+            isDateTime: type === 'datetime' && has,
             isPercent: type === 'percent' && has,
             isBadge: type === 'badge' && has,
             isText: !has || type === 'text',
@@ -568,6 +594,78 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
             rows,
             hasRows: rows.length > 0,
             emptyText: sec.openOnly ? 'No open opportunities.' : 'No opportunities.',
+            moreText: total > rows.length ? `Showing ${rows.length} of ${total}` : ''
+        };
+    }
+
+    caseTable(sec) {
+        const items = (this.c360 && this.c360.cases) || [];
+        const fields = visibleFields(sec).filter((f) => ['caseNumber', 'subject', 'status', 'priority', 'origin', 'createdDate', 'owner'].includes(f.key));
+        const linked = FinDemoMember360.linkSet(sec);
+        const L = (key) => (linked.has(key) ? 'link' : 'text');
+        const C = FinDemoMember360.cell;
+        const rows = items.map((c) => ({
+            id: c.id,
+            cells: fields.map((f) => {
+                switch (f.key) {
+                    case 'caseNumber':
+                        return C(f.key, f.label, L('caseNumber'), c.caseNumber, { recordId: c.id, objectApiName: 'Case' });
+                    case 'subject':
+                        return C(f.key, f.label, L('subject'), c.subject, { recordId: c.id, objectApiName: 'Case' });
+                    case 'status':
+                        return C(f.key, f.label, 'text', c.status);
+                    case 'priority':
+                        return C(f.key, f.label, 'text', c.priority);
+                    case 'origin':
+                        return C(f.key, f.label, 'text', c.origin);
+                    case 'createdDate':
+                        return C(f.key, f.label, 'datetime', c.createdDate);
+                    default:
+                        return C(f.key, f.label, L('owner'), c.ownerName, { recordId: c.ownerId, objectApiName: 'User' });
+                }
+            })
+        }));
+        const total = this.c360 ? this.c360.caseTotal : 0;
+        return {
+            columns: fields,
+            rows,
+            hasRows: rows.length > 0,
+            emptyText: sec.openOnly ? 'No open cases.' : 'No cases.',
+            moreText: total > rows.length ? `Showing ${rows.length} of ${total}` : ''
+        };
+    }
+
+    applicationTable(sec) {
+        const items = (this.c360 && this.c360.applications) || [];
+        const fields = visibleFields(sec).filter((f) => ['name', 'title', 'stage', 'status', 'submissionDate', 'dueDate'].includes(f.key));
+        const linked = FinDemoMember360.linkSet(sec);
+        const L = (key) => (linked.has(key) ? 'link' : 'text');
+        const C = FinDemoMember360.cell;
+        const rows = items.map((a, i) => ({
+            id: a.id || `app-${i}`,
+            cells: fields.map((f) => {
+                switch (f.key) {
+                    case 'name':
+                        return C(f.key, f.label, L('name'), a.name, { recordId: a.id, objectApiName: 'ApplicationForm' });
+                    case 'title':
+                        return C(f.key, f.label, L('title'), a.title, { recordId: a.id, objectApiName: 'ApplicationForm' });
+                    case 'stage':
+                        return C(f.key, f.label, 'text', a.stage);
+                    case 'status':
+                        return C(f.key, f.label, 'text', a.applicationStatus);
+                    case 'submissionDate':
+                        return C(f.key, f.label, 'date', a.submissionDate);
+                    default:
+                        return C(f.key, f.label, 'date', a.dueDate);
+                }
+            })
+        }));
+        const total = this.c360 ? this.c360.applicationTotal : 0;
+        return {
+            columns: fields,
+            rows,
+            hasRows: rows.length > 0,
+            emptyText: 'No applications.',
             moreText: total > rows.length ? `Showing ${rows.length} of ${total}` : ''
         };
     }

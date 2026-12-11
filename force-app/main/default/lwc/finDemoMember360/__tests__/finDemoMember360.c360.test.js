@@ -92,7 +92,7 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
 
     it('renders every default section except loans when no config is set', async () => {
         const el = await mount();
-        expect(titles(el)).toEqual(['Profile', 'Opportunities', 'Marketing campaigns', 'Web and portal engagement', 'Trends, last 24 months']);
+        expect(titles(el)).toEqual(['Profile', 'Cases', 'Applications', 'Opportunities', 'Marketing campaigns', 'Web and portal engagement', 'Trends, last 24 months']);
         expect(el.shadowRoot.querySelector('c-rm-loan-list')).toBeNull();
     });
 
@@ -102,6 +102,8 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
                 order: ['trend', 'profile'],
                 sections: {
                     campaigns: false,
+                    cases: false,
+                    applications: false,
                     engagement: { show: false },
                     opportunities: { title: 'Pipeline' },
                     profile: { fields: { phone: false, email: { label: 'E-mail' } } }
@@ -115,7 +117,7 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
     });
 
     it('asks Apex only for the sections that are shown', async () => {
-        const el = await mount({ config: JSON.stringify({ sections: { campaigns: false, trend: false, engagement: false } }) });
+        const el = await mount({ config: JSON.stringify({ sections: { campaigns: false, trend: false, engagement: false, cases: false, applications: false } }) });
         expect(el).toBeTruthy();
         expect(getData.getLastConfig()).toBeDefined();
         const req = JSON.parse(getData.getLastConfig().requestJson);
@@ -157,7 +159,7 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
         const opp = sections.find((s) => s.title === 'Opportunities');
         expect([opp.collapsible, opp.expanded]).toEqual([true, false]);
         expect(sections.find((s) => s.title === 'Marketing campaigns').expanded).toBe(true);
-        const rows = el.shadowRoot.querySelector('c-fin-demo-c360-rows');
+        const rows = el.shadowRoot.querySelector('c-fin-demo-c360-section[data-id="opportunities"] c-fin-demo-c360-rows');
         expect(rows.columns.map((c) => [c.key, c.label])).toEqual([['amount', 'Amount'], ['stage', 'Phase']]);
     });
 
@@ -167,7 +169,7 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
             opportunities: [{ ...DATA.opportunities[0], accountId: '001000000000001', accountName: 'Acme', ownerId: '005000000000001', ownerName: 'Sam' }, { id: '006000000000002', name: 'Second', ownerName: 'No Id' }]
         };
         const el = await mount({ opportunitiesFields: 'Opportunity, Account, Owner', opportunitiesLinks: 'Opportunity, Account, Owner' }, { data });
-        const rows = el.shadowRoot.querySelector('c-fin-demo-c360-rows').rows;
+        const rows = el.shadowRoot.querySelector('c-fin-demo-c360-section[data-id="opportunities"] c-fin-demo-c360-rows').rows;
         const cells = (i) => rows[i].cells.map((c) => [c.key, c.isLink, c.url]);
         expect(cells(0)).toEqual([
             ['name', true, '/lightning/r/Opportunity/006000000000001/view'],
@@ -181,6 +183,39 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
         const el = await mount({ opportunitiesLinks: 'none', campaignsLinks: 'none' });
         const links = [...el.shadowRoot.querySelectorAll('c-fin-demo-c360-rows')].flatMap((r) => r.rows.flatMap((x) => x.cells.filter((c) => c.isLink)));
         expect(links).toEqual([]);
+    });
+
+    it('shows cases and applications as linked tables, with sample applications that carry no links', async () => {
+        const data = {
+            ...DATA,
+            caseTotal: 3,
+            cases: [{ id: '500000000000009', caseNumber: '00001234', subject: 'Escrow question', status: 'New', priority: 'High', createdDate: '2026-12-01T10:00:00.000Z', ownerId: '005000000000001', ownerName: 'Sam' }],
+            applicationTotal: 2,
+            applications: [{ name: 'APP-00041', title: 'Mortgage refinance', stage: 'Underwriting', applicationStatus: 'In review', submissionDate: '2026-12-01' }]
+        };
+        const el = await mount({ casesFields: 'Case, Subject, Opened, Owner', casesLinks: 'Case, Owner' }, { data });
+        const tables = [...el.shadowRoot.querySelectorAll('c-fin-demo-c360-rows')];
+        const cases = tables[0];
+        expect(cases.columns.map((c) => c.label)).toEqual(['Case', 'Subject', 'Opened', 'Owner']);
+        expect(cases.rows[0].cells.map((c) => [c.key, c.isLink, c.isDateTime])).toEqual([
+            ['caseNumber', true, false],
+            ['subject', false, false],
+            ['createdDate', false, true],
+            ['owner', true, false]
+        ]);
+        expect(cases.rows[0].cells[0].url).toBe('/lightning/r/Case/500000000000009/view');
+        expect(cases.moreText).toBe('Showing 1 of 3');
+        const apps = tables[1];
+        expect(apps.columns.map((c) => c.label)).toEqual(['Application', 'Product', 'Stage', 'Status', 'Submitted']);
+        expect(apps.rows[0].cells.some((c) => c.isLink)).toBe(false);
+        expect(apps.rows[0].cells[0].value).toBe('APP-00041');
+    });
+
+    it('asks Apex for cases and applications with their limits and the open-only flag', async () => {
+        await mount({ casesLimit: 7, casesOpenOnly: true, applicationsLimit: 4 });
+        const req = JSON.parse(getData.getLastConfig().requestJson);
+        expect(req.sections).toEqual(expect.arrayContaining(['cases', 'applications']));
+        expect([req.caseLimit, req.openCasesOnly, req.applicationLimit]).toEqual([7, true, 4]);
     });
 
     it('shows a logo instead of the photo when imageMode is logo', async () => {
@@ -202,7 +237,7 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
 
     it('renders opportunities, campaigns, engagement and trend data', async () => {
         const el = await mount();
-        const rows = [...el.shadowRoot.querySelectorAll('c-fin-demo-c360-rows')];
+        const rows = ['opportunities', 'campaigns'].map((id) => el.shadowRoot.querySelector('c-fin-demo-c360-section[data-id="' + id + '"] c-fin-demo-c360-rows'));
         expect(rows).toHaveLength(2);
         expect(rows[0].columns.map((c) => c.key)).toEqual(['name', 'stage', 'amount', 'closeDate', 'probability']);
         expect(rows[0].rows[0].cells[0].url).toBe('/lightning/r/Opportunity/006000000000001/view');
@@ -335,7 +370,7 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
         el.config = JSON.stringify({ sections: { opportunities: { title: 'Deals' } } });
         document.body.appendChild(el);
         getMemberSummary.emit(SUMMARY);
-        getConfig.emit(JSON.stringify({ sections: { opportunities: { title: 'Ignored' }, campaigns: { show: false } } }));
+        getConfig.emit(JSON.stringify({ sections: { opportunities: { title: 'Ignored' }, campaigns: { show: false }, cases: { show: false }, applications: { show: false } } }));
         await flush();
         getRecord.emit(CONTACT);
         await flush();
@@ -351,7 +386,7 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
     describe('App Builder properties', () => {
         it('keeps today behavior when no property is set', async () => {
             const el = await mount();
-            expect(titles(el)).toEqual(['Profile', 'Opportunities', 'Marketing campaigns', 'Web and portal engagement', 'Trends, last 24 months']);
+            expect(titles(el)).toEqual(['Profile', 'Cases', 'Applications', 'Opportunities', 'Marketing campaigns', 'Web and portal engagement', 'Trends, last 24 months']);
         });
 
         it('shows, hides, renames and recolors sections', async () => {
@@ -362,7 +397,7 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
                 opportunitiesColor: '#ff0066',
                 profileColor: 'red; x:y'
             });
-            expect(titles(el)).toEqual(['Profile', 'Loans', 'Pipeline', 'Web and portal engagement', 'Trends, last 24 months']);
+            expect(titles(el)).toEqual(['Profile', 'Loans', 'Cases', 'Applications', 'Pipeline', 'Web and portal engagement', 'Trends, last 24 months']);
             const sections = [...el.shadowRoot.querySelectorAll('c-fin-demo-c360-section')];
             expect(sections.find((s) => s.title === 'Pipeline').color).toBe('#ff0066');
             expect(sections.find((s) => s.title === 'Profile').color).toBe('');
@@ -423,7 +458,7 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
         });
 
         it('keeps rename, show or hide and engagement values editable together', async () => {
-            const el = await mount({ showCampaigns: false, engagementTitle: 'Digital', visitsValue: 5, trendHeightPx: 300 });
+            const el = await mount({ showCampaigns: false, showCases: false, showApplications: false, engagementTitle: 'Digital', visitsValue: 5, trendHeightPx: 300 });
             expect(titles(el)).toEqual(['Profile', 'Opportunities', 'Digital', 'Trends, last 24 months']);
             expect(el.shadowRoot.textContent).toContain('5');
         });

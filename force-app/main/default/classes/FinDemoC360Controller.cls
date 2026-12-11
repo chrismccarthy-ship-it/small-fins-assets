@@ -1,6 +1,6 @@
 /**
  * Data for the configurable Customer 360 sections of finDemoMember360:
- * opportunities, marketing campaigns, web and portal engagement insights and
+ * opportunities, cases, applications, marketing campaigns, web and portal engagement insights and
  * the metric trend series. Only the sections the caller asks for are queried.
  *
  * Engagement data comes from Member_Metric__c (monthly values) and
@@ -15,6 +15,9 @@ public with sharing class FinDemoC360Controller {
     public Integer opportunityLimit = 5;
     public Boolean openOpportunitiesOnly = false;
     public Integer campaignLimit = 5;
+    public Integer caseLimit = 5;
+    public Boolean openCasesOnly = false;
+    public Integer applicationLimit = 5;
     public Integer months = 24;
     public List<String> metricKeys = new List<String>{ 'engagement_rate', 'csat', 'nps' };
     public Integer activityDays = 30;
@@ -46,6 +49,46 @@ public with sharing class FinDemoC360Controller {
     public String ownerName;
     @AuraEnabled
     public Id ownerId;
+  }
+
+  public class CaseRow {
+    @AuraEnabled
+    public Id id;
+    @AuraEnabled
+    public String caseNumber;
+    @AuraEnabled
+    public String subject;
+    @AuraEnabled
+    public String status;
+    @AuraEnabled
+    public String priority;
+    @AuraEnabled
+    public String origin;
+    @AuraEnabled
+    public Datetime createdDate;
+    @AuraEnabled
+    public Boolean isClosed;
+    @AuraEnabled
+    public String ownerName;
+    @AuraEnabled
+    public Id ownerId;
+  }
+
+  public class ApplicationRow {
+    @AuraEnabled
+    public Id id;
+    @AuraEnabled
+    public String name;
+    @AuraEnabled
+    public String title;
+    @AuraEnabled
+    public String stage;
+    @AuraEnabled
+    public String applicationStatus;
+    @AuraEnabled
+    public Date submissionDate;
+    @AuraEnabled
+    public Date dueDate;
   }
 
   public class CampaignRow {
@@ -106,6 +149,14 @@ public with sharing class FinDemoC360Controller {
     @AuraEnabled
     public Integer opportunityTotal = 0;
     @AuraEnabled
+    public List<CaseRow> cases = new List<CaseRow>();
+    @AuraEnabled
+    public Integer caseTotal = 0;
+    @AuraEnabled
+    public List<ApplicationRow> applications = new List<ApplicationRow>();
+    @AuraEnabled
+    public Integer applicationTotal = 0;
+    @AuraEnabled
     public List<CampaignRow> campaigns = new List<CampaignRow>();
     @AuraEnabled
     public Integer campaignTotal = 0;
@@ -138,6 +189,12 @@ public with sharing class FinDemoC360Controller {
       if (wanted.contains('opportunities')) {
         loadOpportunities(d, m, req);
       }
+      if (wanted.contains('cases')) {
+        loadCases(d, m, req);
+      }
+      if (wanted.contains('applications')) {
+        loadApplications(d, m, req);
+      }
       if (wanted.contains('campaigns')) {
         loadCampaigns(d, m, req);
       }
@@ -158,6 +215,11 @@ public with sharing class FinDemoC360Controller {
     }
     req.opportunityLimit = clamp(req.opportunityLimit, 1, 50, 5);
     req.campaignLimit = clamp(req.campaignLimit, 1, 50, 5);
+    req.caseLimit = clamp(req.caseLimit, 1, 50, 5);
+    req.applicationLimit = clamp(req.applicationLimit, 1, 50, 5);
+    if (req.openCasesOnly == null) {
+      req.openCasesOnly = false;
+    }
     req.months = clamp(req.months, 1, 36, 24);
     req.activityDays = clamp(req.activityDays, 1, 365, 30);
     // JSON.deserialize leaves absent keys null rather than at the field default.
@@ -221,6 +283,94 @@ public with sharing class FinDemoC360Controller {
       d.opportunities.add(r);
     }
     d.opportunityTotal = Database.countQueryWithBinds('SELECT COUNT()' + scope, binds, AccessLevel.USER_MODE);
+  }
+
+  private static void loadCases(C360Data d, FinDemoMemberContext.Member m, Request req) {
+    if (m.accountId == null && m.contactId == null) {
+      return;
+    }
+    Map<String, Object> binds = new Map<String, Object>{ 'aid' => m.accountId, 'cid' => m.contactId, 'lim' => req.caseLimit };
+    String scope =
+      ' FROM Case WHERE (' +
+      (m.accountId != null ? 'AccountId = :aid' : 'ContactId = :cid') +
+      (m.accountId != null && m.contactId != null ? ' OR ContactId = :cid' : '') +
+      ')' +
+      (req.openCasesOnly == true ? ' AND IsClosed = false' : '');
+    List<Case> rows = (List<Case>) Database.queryWithBinds(
+      'SELECT Id, CaseNumber, Subject, Status, Priority, Origin, CreatedDate, IsClosed, OwnerId, Owner.Name' +
+        scope +
+        ' ORDER BY IsClosed ASC, CreatedDate DESC LIMIT :lim',
+      binds,
+      AccessLevel.USER_MODE
+    );
+    for (Case c : rows) {
+      CaseRow r = new CaseRow();
+      r.id = c.Id;
+      r.caseNumber = c.CaseNumber;
+      r.subject = c.Subject;
+      r.status = c.Status;
+      r.priority = c.Priority;
+      r.origin = c.Origin;
+      r.createdDate = c.CreatedDate;
+      r.isClosed = c.IsClosed;
+      r.ownerId = c.OwnerId;
+      r.ownerName = c.Owner == null ? null : c.Owner.Name;
+      d.cases.add(r);
+    }
+    d.caseTotal = Database.countQueryWithBinds('SELECT COUNT()' + scope, binds, AccessLevel.USER_MODE);
+  }
+
+  /** Standard ApplicationForm records for the member's account or submitted by the contact. Sample rows when none. */
+  private static void loadApplications(C360Data d, FinDemoMemberContext.Member m, Request req) {
+    if (FinDemoSchema.hasObject('ApplicationForm') && (m.accountId != null || m.contactId != null)) {
+      Map<String, Object> binds = new Map<String, Object>{ 'aid' => m.accountId, 'cid' => m.contactId, 'lim' => req.applicationLimit };
+      String scope =
+        ' FROM ApplicationForm WHERE (' +
+        (m.accountId != null ? 'AccountId = :aid' : 'SubmittedById = :cid') +
+        (m.accountId != null && m.contactId != null ? ' OR SubmittedById = :cid' : '') +
+        ')';
+      List<SObject> rows = Database.queryWithBinds(
+        'SELECT Id, Name, Title, Stage, ApplicationStatus, SubmissionDate, DueDate' + scope + ' ORDER BY CreatedDate DESC LIMIT :lim',
+        binds,
+        AccessLevel.USER_MODE
+      );
+      for (SObject s : rows) {
+        ApplicationRow r = new ApplicationRow();
+        r.id = s.Id;
+        r.name = (String) s.get('Name');
+        r.title = (String) s.get('Title');
+        r.stage = (String) s.get('Stage');
+        r.applicationStatus = (String) s.get('ApplicationStatus');
+        r.submissionDate = (Date) s.get('SubmissionDate');
+        r.dueDate = (Date) s.get('DueDate');
+        d.applications.add(r);
+      }
+      d.applicationTotal = Database.countQueryWithBinds('SELECT COUNT()' + scope, binds, AccessLevel.USER_MODE);
+    }
+    if (d.applications.isEmpty() && req.sampleWhenEmpty == true) {
+      d.applications = sampleApplications();
+      d.applicationTotal = d.applications.size();
+    }
+  }
+
+  /** Two illustrative mortgage applications, with no record Ids so nothing links. */
+  @TestVisible
+  private static List<ApplicationRow> sampleApplications() {
+    ApplicationRow a = new ApplicationRow();
+    a.name = 'APP-00041';
+    a.title = 'Mortgage refinance';
+    a.stage = 'Underwriting';
+    a.applicationStatus = 'In review';
+    a.submissionDate = Date.today().addDays(-6);
+    a.dueDate = Date.today().addDays(9);
+    ApplicationRow b = new ApplicationRow();
+    b.name = 'APP-00037';
+    b.title = 'Home equity line';
+    b.stage = 'Closed';
+    b.applicationStatus = 'Approved';
+    b.submissionDate = Date.today().addDays(-48);
+    b.dueDate = Date.today().addDays(-30);
+    return new List<ApplicationRow>{ a, b };
   }
 
   private static void loadCampaigns(C360Data d, FinDemoMemberContext.Member m, Request req) {

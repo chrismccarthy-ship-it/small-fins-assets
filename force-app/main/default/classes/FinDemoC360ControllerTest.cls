@@ -119,4 +119,30 @@ private class FinDemoC360ControllerTest {
     System.assertEquals(null, FinDemoC360Controller.getConfig(null));
     System.assertEquals(null, FinDemoC360Controller.getConfig('No_Such_Config'));
   }
+
+  /**
+   * Cases are not inserted here: some SDO orgs run an on-create Case flow that needs inputs a unit test cannot supply.
+   * This checks the request limits and that a member with no cases returns an empty, error-free section.
+   */
+  @IsTest
+  static void casesAreEmptyWithoutRecordsAndLimitsClamp() {
+    Contact c = seed();
+    String all = JSON.serialize(new Map<String, Object>{ 'sections' => new List<String>{ 'cases' }, 'openCasesOnly' => true, 'caseLimit' => 500 });
+    FinDemoC360Controller.C360Data d = FinDemoC360Controller.getData(c.Id, all);
+    System.assertEquals(0, d.cases.size());
+    System.assertEquals(0, d.caseTotal);
+    System.assertEquals(50, FinDemoC360Controller.parse(all).caseLimit);
+    System.assertEquals(5, FinDemoC360Controller.parse(null).applicationLimit);
+  }
+
+  @IsTest
+  static void applicationsFallBackToSampleWithoutIds() {
+    Contact c = seed();
+    String withSample = JSON.serialize(new Map<String, Object>{ 'sections' => new List<String>{ 'applications' } });
+    FinDemoC360Controller.C360Data d = FinDemoC360Controller.getData(c.Id, withSample);
+    System.assertEquals(2, d.applications.size());
+    System.assertEquals(null, d.applications[0].id, 'sample rows carry no record Id');
+    String noSample = JSON.serialize(new Map<String, Object>{ 'sections' => new List<String>{ 'applications' }, 'sampleWhenEmpty' => false });
+    System.assertEquals(0, FinDemoC360Controller.getData(c.Id, noSample).applications.size());
+  }
 }

@@ -59,6 +59,20 @@
         default="false"
       />
             <property
+        name="showCases"
+        type="Boolean"
+        label="Show Cases"
+        description="Show or hide the Cases section."
+        default="true"
+      />
+            <property
+        name="showApplications"
+        type="Boolean"
+        label="Show Applications"
+        description="Show or hide the Applications section."
+        default="true"
+      />
+            <property
         name="showOpportunities"
         type="Boolean"
         label="Show Opportunities"
@@ -101,6 +115,20 @@
         default="Loans"
       />
             <property
+        name="casesTitle"
+        type="String"
+        label="Cases: title"
+        description="Section name."
+        default="Cases"
+      />
+            <property
+        name="applicationsTitle"
+        type="String"
+        label="Applications: title"
+        description="Section name."
+        default="Applications"
+      />
+            <property
         name="opportunitiesTitle"
         type="String"
         label="Opportunities: title"
@@ -141,6 +169,18 @@
         description="Section color. It tints the rounded card background and the title. Hex such as #0b5cab, rgb(), a color name or an SLDS hook such as var(--slds-g-color-accent-1). Blank uses the default color for this section."
       />
             <property
+        name="casesColor"
+        type="String"
+        label="Cases: color"
+        description="Section color. It tints the rounded card background and the title. Hex such as #0b5cab, rgb(), a color name or an SLDS hook such as var(--slds-g-color-accent-1). Blank uses the default color for this section."
+      />
+            <property
+        name="applicationsColor"
+        type="String"
+        label="Applications: color"
+        description="Section color. It tints the rounded card background and the title. Hex such as #0b5cab, rgb(), a color name or an SLDS hook such as var(--slds-g-color-accent-1). Blank uses the default color for this section."
+      />
+            <property
         name="opportunitiesColor"
         type="String"
         label="Opportunities: color"
@@ -174,6 +214,18 @@
         name="loansTextColor"
         type="String"
         label="Loans (RM Loan List): text color"
+        description="Color of the title, labels and values in this section. Hex such as #181818, rgb(), a color name or an SLDS hook. Blank uses the theme text color."
+      />
+            <property
+        name="casesTextColor"
+        type="String"
+        label="Cases: text color"
+        description="Color of the title, labels and values in this section. Hex such as #181818, rgb(), a color name or an SLDS hook. Blank uses the theme text color."
+      />
+            <property
+        name="applicationsTextColor"
+        type="String"
+        label="Applications: text color"
         description="Color of the title, labels and values in this section. Hex such as #181818, rgb(), a color name or an SLDS hook. Blank uses the theme text color."
       />
             <property
@@ -217,6 +269,22 @@
         datasource="Default,Expanded,Collapsed,Always open"
       />
             <property
+        name="casesOpen"
+        type="String"
+        label="Cases: open state"
+        description="Default keeps the built in setting. Expanded or Collapsed sets how the section opens, and people can still toggle it. Always open removes the toggle."
+        default="Default"
+        datasource="Default,Expanded,Collapsed,Always open"
+      />
+            <property
+        name="applicationsOpen"
+        type="String"
+        label="Applications: open state"
+        description="Default keeps the built in setting. Expanded or Collapsed sets how the section opens, and people can still toggle it. Always open removes the toggle."
+        default="Default"
+        datasource="Default,Expanded,Collapsed,Always open"
+      />
+            <property
         name="opportunitiesOpen"
         type="String"
         label="Opportunities: open state"
@@ -255,6 +323,18 @@
         description="Comma separated, in display order: Phone, Email, Credit score, Last contact, Deposits, Lending, Products held, Open cases. Add =Label to rename, such as Phone=Mobile. Blank shows the defaults."
       />
             <property
+        name="casesFields"
+        type="String"
+        label="Cases: fields to show"
+        description="Comma separated, in display order: Case, Subject, Status, Priority, Opened, Origin, Owner. Add =Label to rename. Blank shows the defaults (Case, Subject, Status, Priority, Opened)."
+      />
+            <property
+        name="applicationsFields"
+        type="String"
+        label="Applications: fields to show"
+        description="Comma separated, in display order: Application, Product, Stage, Status, Submitted, Due. Add =Label to rename. Blank shows the defaults (Application, Product, Stage, Status, Submitted)."
+      />
+            <property
         name="opportunitiesFields"
         type="String"
         label="Opportunities: fields to show"
@@ -271,6 +351,18 @@
         type="String"
         label="Engagement: boxes to show"
         description="Comma separated, in display order: Engagement rate, Visits this month, Viewing. Add =Label to rename. Blank shows all three."
+      />
+            <property
+        name="casesLinks"
+        type="String"
+        label="Cases: record links"
+        description="Fields that open their record when clicked, comma separated: Case, Subject, Owner. Type none for no links. Blank links the case number."
+      />
+            <property
+        name="applicationsLinks"
+        type="String"
+        label="Applications: record links"
+        description="Fields that open their record when clicked, comma separated: Application, Product. Type none for no links. Blank links the application name."
       />
             <property
         name="opportunitiesLinks"
@@ -298,6 +390,18 @@
         default="320"
       />
             <property
+        name="casesHeightPx"
+        type="Integer"
+        label="Cases: height (px)"
+        description="Fixed section height in whole pixels. Blank or 0 is automatic. Content scrolls inside when it is taller."
+      />
+            <property
+        name="applicationsHeightPx"
+        type="Integer"
+        label="Applications: height (px)"
+        description="Fixed section height in whole pixels. Blank or 0 is automatic. Content scrolls inside when it is taller."
+      />
+            <property
         name="opportunitiesHeightPx"
         type="Integer"
         label="Opportunities: height (px)"
@@ -320,6 +424,27 @@
         type="Integer"
         label="Trends: height (px)"
         description="Fixed section height in whole pixels. Blank or 0 is automatic. Content scrolls inside when it is taller."
+      />
+            <property
+        name="casesLimit"
+        type="Integer"
+        label="Cases: max records"
+        description="How many records to load (1 to 50)."
+        default="5"
+      />
+            <property
+        name="applicationsLimit"
+        type="Integer"
+        label="Applications: max records"
+        description="How many records to load (1 to 50)."
+        default="5"
+      />
+            <property
+        name="casesOpenOnly"
+        type="Boolean"
+        label="Cases: open cases only"
+        description="Show only cases that are not closed."
+        default="false"
       />
             <property
         name="opportunitiesLimit"

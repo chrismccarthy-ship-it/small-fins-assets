@@ -106,6 +106,32 @@
                             </template>
                         </template>
 
+                        <template lwc:elseif={s.isCases}>
+                            <c-fin-demo-c360-rows
+                                columns={s.columns}
+                                rows={s.rows}
+                                pending={s.pending}
+                                error-text={s.errorText}
+                                empty-text={s.emptyText}
+                                more-text={s.moreText}
+                                currency-code={currencyCode}
+                                onrecordlink={handleRowLink}
+                            ></c-fin-demo-c360-rows>
+                        </template>
+
+                        <template lwc:elseif={s.isApplications}>
+                            <c-fin-demo-c360-rows
+                                columns={s.columns}
+                                rows={s.rows}
+                                pending={s.pending}
+                                error-text={s.errorText}
+                                empty-text={s.emptyText}
+                                more-text={s.moreText}
+                                currency-code={currencyCode}
+                                onrecordlink={handleRowLink}
+                            ></c-fin-demo-c360-rows>
+                        </template>
+
                         <template lwc:elseif={s.isOpportunities}>
                             <c-fin-demo-c360-rows
                                 columns={s.columns}
