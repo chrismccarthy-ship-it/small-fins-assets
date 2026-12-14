@@ -95,7 +95,7 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
 
     it('renders every default section except loans when no config is set', async () => {
         const el = await mount();
-        expect(titles(el)).toEqual(['Profile', 'Cases', 'Applications', 'Opportunities', 'Marketing campaigns', 'Web and portal engagement', 'Trends, last 24 months']);
+        expect(titles(el)).toEqual(['Profile', 'Cases', 'Applications', 'Opportunities', 'Marketing campaigns', 'Key metrics', 'Web and portal engagement', 'Trends, last 24 months']);
         expect(el.shadowRoot.querySelector('c-rm-loan-list')).toBeNull();
     });
 
@@ -113,7 +113,7 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
                 }
             })
         });
-        expect(titles(el)).toEqual(['Trends, last 24 months', 'Profile', 'Pipeline']);
+        expect(titles(el)).toEqual(['Trends, last 24 months', 'Profile', 'Pipeline', 'Key metrics']);
         const text = el.shadowRoot.textContent;
         expect(text).not.toContain('Phone');
         expect(text).toContain('E-mail');
@@ -246,6 +246,30 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
         expect(trend.series.map((s) => s.key)).toEqual(['engagement_rate', 'csat']);
         expect(el.shadowRoot.querySelector('svg.gauge')).toBeNull();
         expect([...el.shadowRoot.querySelectorAll('.box .box-label')].map((n) => n.textContent)).toEqual(['Visits this month', 'Viewing']);
+    });
+
+    it('renames the card, and hides its title and icon when blank, a single space or switched off', async () => {
+        const card = (el) => el.shadowRoot.querySelector('lightning-card');
+        let el = await mount({ cardTitle: 'Customer360' });
+        expect([card(el).title, card(el).iconName]).toEqual(['Customer360', 'standard:person_account']);
+        document.body.removeChild(el);
+        el = await mount({ cardTitle: ' ' });
+        expect([card(el).title, card(el).iconName]).toEqual(['', undefined]);
+        document.body.removeChild(el);
+        el = await mount({ cardTitle: '', showCardTitle: true });
+        expect(card(el).title).toBe('');
+        document.body.removeChild(el);
+        el = await mount({ cardTitle: 'Hidden', showCardTitle: false });
+        expect([card(el).title, card(el).iconName]).toEqual(['', undefined]);
+    });
+
+    it('shows or hides the member card at the top', async () => {
+        let el = await mount();
+        expect(el.shadowRoot.querySelector('.header')).not.toBeNull();
+        document.body.removeChild(el);
+        el = await mount({ showMemberCard: false });
+        expect(el.shadowRoot.querySelector('.header')).toBeNull();
+        expect(titles(el)).toContain('Profile');
     });
 
     it('shows a logo instead of the photo when imageMode is logo', async () => {
@@ -405,7 +429,7 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
         await flush();
         getRecord.emit(CONTACT);
         await flush();
-        expect(titles(el)).toEqual(['Profile', 'Deals', 'Web and portal engagement', 'Trends, last 24 months']);
+        expect(titles(el)).toEqual(['Profile', 'Deals', 'Key metrics', 'Web and portal engagement', 'Trends, last 24 months']);
     });
 
     it('warns about invalid JSON and still renders defaults', async () => {
@@ -417,7 +441,7 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
     describe('App Builder properties', () => {
         it('keeps today behavior when no property is set', async () => {
             const el = await mount();
-            expect(titles(el)).toEqual(['Profile', 'Cases', 'Applications', 'Opportunities', 'Marketing campaigns', 'Web and portal engagement', 'Trends, last 24 months']);
+            expect(titles(el)).toEqual(['Profile', 'Cases', 'Applications', 'Opportunities', 'Marketing campaigns', 'Key metrics', 'Web and portal engagement', 'Trends, last 24 months']);
         });
 
         it('shows, hides, renames and recolors sections', async () => {
@@ -428,7 +452,7 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
                 opportunitiesColor: '#ff0066',
                 profileColor: 'red; x:y'
             });
-            expect(titles(el)).toEqual(['Profile', 'Loans', 'Cases', 'Applications', 'Pipeline', 'Web and portal engagement', 'Trends, last 24 months']);
+            expect(titles(el)).toEqual(['Profile', 'Loans', 'Cases', 'Applications', 'Pipeline', 'Key metrics', 'Web and portal engagement', 'Trends, last 24 months']);
             const sections = [...el.shadowRoot.querySelectorAll('c-fin-demo-c360-section')];
             expect(sections.find((s) => s.title === 'Pipeline').color).toBe('#ff0066');
             expect(sections.find((s) => s.title === 'Profile').color).toBe('');
@@ -490,7 +514,7 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
 
         it('keeps rename, show or hide and engagement values editable together', async () => {
             const el = await mount({ showCampaigns: false, showCases: false, showApplications: false, engagementTitle: 'Digital', visitsValue: 5, trendHeightPx: 300 });
-            expect(titles(el)).toEqual(['Profile', 'Opportunities', 'Digital', 'Trends, last 24 months']);
+            expect(titles(el)).toEqual(['Profile', 'Opportunities', 'Key metrics', 'Digital', 'Trends, last 24 months']);
             expect(el.shadowRoot.textContent).toContain('5');
         });
 
@@ -498,5 +522,111 @@ describe('c-fin-demo-member-360 customer 360 config', () => {
             const el = await mount({ showCampaigns: false, config: JSON.stringify({ sections: { campaigns: { show: true } } }) });
             expect(titles(el)).toContain('Marketing campaigns');
         });
+    });
+});
+
+describe('c-fin-demo-member-360 custom metric pills', () => {
+    const pills = (el) => [...el.shadowRoot.querySelectorAll('.pill')].map((p) => ({ text: p.textContent.replace(/\s+/g, ' ').trim(), style: p.getAttribute('style') }));
+
+    it('shows the starter pills under Marketing campaigns', async () => {
+        const el = await mount();
+        const ids = [...el.shadowRoot.querySelectorAll('c-fin-demo-c360-section')].map((s) => s.dataset.id);
+        expect(ids.indexOf('metrics')).toBe(ids.indexOf('campaigns') + 1);
+        expect(pills(el).length).toBe(5);
+    });
+
+    it('formats number, percent and text, and gives each pill its own color', async () => {
+        const el = await mount({
+            metric1Label: 'Calls', metric1Value: '12500', metric1Type: 'Number', metric1Color: '#ff0066',
+            metric2Label: 'Open rate', metric2Value: '38%', metric2Type: 'Percent', metric2TextColor: '#111111',
+            metric3Label: 'Tier', metric3Value: 'Gold', metric3Type: 'Text',
+            metric4Type: 'Hidden', metric5Type: 'Hidden'
+        });
+        const p = pills(el);
+        expect(p.map((x) => x.text)).toEqual([expect.stringContaining('Calls'), 'Open rate38%', 'TierGold']);
+        expect(p[0].text).toMatch(/12,500|12\.500|12 500/);
+        expect(p[0].style).toContain('--c360-pill: #ff0066');
+        expect(p[1].style).toContain('--c360-pill-text: #111111');
+    });
+
+    it('drops unsafe colors and can hide the section', async () => {
+        const el = await mount({ metric1Color: 'red; background:url(x)', showMetrics: false });
+        expect(el.shadowRoot.querySelector('.pills')).toBeNull();
+        const el2 = await mount({ metric1Color: 'red; background:url(x)' });
+        expect(pills(el2)[0].style).not.toContain('url(');
+    });
+});
+
+describe('c-fin-demo-member-360 glance layout', () => {
+    const order = (el) => [...el.shadowRoot.querySelectorAll('c-fin-demo-c360-section')].map((s) => s.dataset.id);
+    const visible = (el) => [...el.shadowRoot.querySelectorAll('c-fin-demo-c360-section')].filter((s) => !s.classList.contains('is-hidden')).map((s) => s.dataset.id);
+
+    it('puts metrics first and the rest behind tabs with the preset', async () => {
+        const el = await mount({ layoutPreset: 'Glance with tabs' });
+        expect(order(el).slice(0, 4)).toEqual(['metrics', 'profile', 'cases', 'applications']);
+        expect(visible(el)).toEqual(['metrics', 'profile', 'cases', 'applications', 'opportunities', 'campaigns']);
+        const tabs = [...el.shadowRoot.querySelectorAll('.tabbar .tab')].map((t) => t.textContent);
+        expect(tabs).toEqual(['More', 'Engagement', 'Trends']);
+    });
+
+    it('switches tab on click', async () => {
+        const el = await mount({ layoutPreset: 'Glance with tabs' });
+        el.shadowRoot.querySelectorAll('.tabbar .tab')[2].click();
+        await Promise.resolve();
+        expect(visible(el)).toEqual(['metrics', 'profile', 'cases', 'applications', 'trend']);
+    });
+
+    it('lets a section choose its own tab and shows no tab bar without one', async () => {
+        const el = await mount({ casesTab: 'Work' });
+        expect(visible(el)).toContain('cases');
+        expect(el.shadowRoot.querySelectorAll('.tabbar .tab').length).toBe(1);
+        const plain = await mount();
+        expect(plain.shadowRoot.querySelector('.tabbar')).toBeNull();
+    });
+});
+
+describe('c-fin-demo-member-360 work column preset', () => {
+    it('shows only Cases and Applications and no member card', async () => {
+        const el = await mount({ layoutPreset: 'Work column' });
+        expect([...el.shadowRoot.querySelectorAll('c-fin-demo-c360-section')].map((x) => x.dataset.id)).toEqual(['cases', 'applications']);
+        expect(el.shadowRoot.querySelector('.header')).toBeNull();
+    });
+});
+
+describe('c-fin-demo-member-360 arrange', () => {
+    const ids = (el) => [...el.shadowRoot.querySelectorAll('c-fin-demo-c360-section')].map((s) => s.dataset.id);
+    beforeEach(() => window.localStorage.clear());
+
+    it('moves a section, hides one and keeps the layout for the next load', async () => {
+        const el = await mount();
+        el.shadowRoot.querySelector('lightning-button[slot="actions"]').click();
+        await Promise.resolve();
+        const down = el.shadowRoot.querySelector('lightning-button-icon[data-id="profile"][data-dir="down"]');
+        down.click();
+        await Promise.resolve();
+        el.shadowRoot.querySelector('lightning-button-icon[data-id="profile"][data-dir="down"]').click();
+        await Promise.resolve();
+        expect(ids(el).slice(0, 2)).toEqual(['cases', 'profile']);
+        const box = el.shadowRoot.querySelector('input[type="checkbox"][data-id="trend"]');
+        box.checked = false;
+        box.dispatchEvent(new CustomEvent('change'));
+        await Promise.resolve();
+        expect(ids(el)).not.toContain('trend');
+        const again = await mount();
+        expect(ids(again).slice(0, 2)).toEqual(['cases', 'profile']);
+        expect(ids(again)).not.toContain('trend');
+    });
+
+    it('resets to the page settings and can be turned off', async () => {
+        window.localStorage.setItem('finDemoC360Layout:default', JSON.stringify({ order: ['trend', 'profile'] }));
+        const el = await mount();
+        expect(ids(el)[0]).toBe('trend');
+        el.shadowRoot.querySelector('lightning-button[slot="actions"]').click();
+        await Promise.resolve();
+        [...el.shadowRoot.querySelectorAll('lightning-button')].find((b) => b.label === 'Reset to page settings').click();
+        await Promise.resolve();
+        expect(ids(el)[0]).toBe('profile');
+        const off = await mount({ allowArrange: false });
+        expect(off.shadowRoot.querySelector('lightning-button[slot="actions"]')).toBeNull();
     });
 });

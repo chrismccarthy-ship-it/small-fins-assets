@@ -18,7 +18,7 @@ import PICTURE_FIELD from '@salesforce/schema/Contact.ContactCardPicture__c';
 import PICTURE_ALT_FIELD from '@salesforce/schema/Contact.SDO_Cust360_Contact_Picture_URL__c';
 import ACCOUNT_NAME_FIELD from '@salesforce/schema/Contact.Account.Name';
 import { reduceError, riskFor, initialsFor, toTimestamp, DEFAULT_CURRENCY } from 'c/finDemoUtils';
-import { DEFAULT_CONFIG, resolveConfig, buildRequest, orderedSectionIds, visibleFields, safeColor, safeImageUrl, safeLinkUrl } from 'c/finDemoC360Config';
+import { DEFAULT_CONFIG, resolveConfig, mergeConfig, layoutToConfig, buildRequest, orderedSectionIds, visibleFields, safeColor, safeImageUrl, safeLinkUrl } from 'c/finDemoC360Config';
 
 const OPTIONAL_FIELDS = [
     TITLE_FIELD,
@@ -35,12 +35,29 @@ const OPTIONAL_FIELDS = [
     ACCOUNT_NAME_FIELD
 ];
 
+/** Formats a custom metric value: number (grouped), percent (adds %), or text (as typed). */
+function formatMetric(raw, type) {
+    if (raw === '' || type === 'text') {
+        return raw === '' ? '-' : raw;
+    }
+    const n = Number(String(raw).replace(/[,%\s]/g, ''));
+    if (!Number.isFinite(n)) {
+        return raw;
+    }
+    const shown = n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+    return type === 'percent' ? shown + '%' : shown;
+}
+
 const SERVER_SECTIONS = ['opportunities', 'cases', 'applications', 'campaigns', 'engagement', 'trend'];
 
 export default class FinDemoMember360 extends NavigationMixin(LightningElement) {
     @api recordId;
     @api objectApiName;
     @api cardTitle = 'Member 360';
+    /** Show or hide the card title (and its icon). Unset shows it. */
+    @api showCardTitle;
+    /** Show or hide the member card at the top (photo, name, tier and risk). Unset shows it. */
+    @api showMemberCard;
     @api memberLabel = 'Member';
     /** Inline JSON config, highest priority. See the README for the schema. */
     @api config;
@@ -142,6 +159,55 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
     @api trendNps;
     @api imageUrl;
     @api imageType;
+    @api allowArrange;
+    @api layoutKey;
+    @api profileTab;
+    @api loansTab;
+    @api casesTab;
+    @api applicationsTab;
+    @api opportunitiesTab;
+    @api campaignsTab;
+    @api metricsTab;
+    @api engagementTab;
+    @api trendTab;
+    @api layoutPreset;
+    @api showMetrics;
+    @api metricsTitle;
+    @api metricsColor;
+    @api metricsTextColor;
+    @api metricsWidth;
+    @api metricsOpen;
+    @api metricsHeightPx;
+    @api metric1Label;
+    @api metric1Value;
+    @api metric1Type;
+    @api metric1Color;
+    @api metric1TextColor;
+    @api metric2Label;
+    @api metric2Value;
+    @api metric2Type;
+    @api metric2Color;
+    @api metric2TextColor;
+    @api metric3Label;
+    @api metric3Value;
+    @api metric3Type;
+    @api metric3Color;
+    @api metric3TextColor;
+    @api metric4Label;
+    @api metric4Value;
+    @api metric4Type;
+    @api metric4Color;
+    @api metric4TextColor;
+    @api metric5Label;
+    @api metric5Value;
+    @api metric5Type;
+    @api metric5Color;
+    @api metric5TextColor;
+    @api metric6Label;
+    @api metric6Value;
+    @api metric6Type;
+    @api metric6Color;
+    @api metric6TextColor;
 
     summary;
     summaryError;
@@ -156,6 +222,42 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
     c360Error;
     c360Loaded = false;
     openState = {};
+    activeTab = '';
+    arranging = false;
+    userLayout;
+    arrangeStatus = '';
+    _dragId;
+
+    connectedCallback() {
+        this.userLayout = this.readLayout();
+    }
+
+    get layoutStorageKey() {
+        return 'finDemoC360Layout:' + (this.layoutKey && String(this.layoutKey).trim() ? String(this.layoutKey).trim() : 'default');
+    }
+
+    readLayout() {
+        try {
+            const raw = window.localStorage.getItem(this.layoutStorageKey);
+            return raw ? JSON.parse(raw) : undefined;
+        } catch {
+            return undefined;
+        }
+    }
+
+    saveLayout(layout) {
+        this.userLayout = layout;
+        try {
+            if (layout) {
+                window.localStorage.setItem(this.layoutStorageKey, JSON.stringify(layout));
+            } else {
+                window.localStorage.removeItem(this.layoutStorageKey);
+            }
+        } catch {
+            this.arrangeStatus = 'This browser would not keep the layout, so it lasts until you reload.';
+        }
+    }
+
     logoFailed = false;
     _resolved;
     _resolvedKey;
@@ -181,9 +283,11 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
 
     get resolved() {
         const props = this.builderProps();
-        const key = `${this.namedJson}|${this.config}|${JSON.stringify(props)}`;
+        const key = `${this.namedJson}|${this.config}|${JSON.stringify(props)}|${JSON.stringify(this.userLayout)}`;
         if (this._resolvedKey !== key) {
-            this._resolved = resolveConfig(this.namedJson, this.config, props);
+            const base = resolveConfig(this.namedJson, this.config, props);
+            const layout = layoutToConfig(this.userLayout);
+            this._resolved = Object.keys(layout).length ? { ...base, config: mergeConfig(base.config, layout) } : base;
             this._resolvedKey = key;
         }
         return this._resolved;
@@ -191,6 +295,7 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
 
     builderProps() {
         const names = [
+            'showCardTitle', 'showMemberCard',
             'showProfile', 'showLoans', 'showCases', 'showApplications', 'showOpportunities', 'showCampaigns', 'showEngagement', 'showTrend',
             'profileTitle', 'loansTitle', 'casesTitle', 'applicationsTitle', 'opportunitiesTitle', 'campaignsTitle', 'engagementTitle', 'trendTitle',
             'profileColor', 'loansColor', 'casesColor', 'applicationsColor', 'opportunitiesColor', 'campaignsColor', 'engagementColor', 'trendColor',
@@ -202,7 +307,10 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
             'opportunitiesLimit', 'campaignsLimit', 'casesLimit', 'applicationsLimit', 'casesOpenOnly', 'trendMonths',
             'engagementRateValue', 'engagementRateChange', 'engagementRateBoxColor', 'visitsBoxColor', 'viewingBoxColor', 'visitsValue', 'visitsChange', 'topicsOfInterest',
             'article1Title', 'article1Url', 'article2Title', 'article2Url', 'article3Title', 'article3Url',
-            'trendEngagementRate', 'trendCsat', 'trendNps', 'imageUrl', 'imageType'
+            'trendEngagementRate', 'trendCsat', 'trendNps', 'imageUrl', 'imageType',
+            'allowArrange', 'layoutKey',
+            'profileTab', 'loansTab', 'casesTab', 'applicationsTab', 'opportunitiesTab', 'campaignsTab', 'metricsTab', 'engagementTab', 'trendTab', 'layoutPreset',
+            'showMetrics', 'metricsTitle', 'metricsColor', 'metricsTextColor', 'metricsWidth', 'metricsOpen', 'metricsHeightPx', 'metric1Label', 'metric1Value', 'metric1Type', 'metric1Color', 'metric1TextColor', 'metric2Label', 'metric2Value', 'metric2Type', 'metric2Color', 'metric2TextColor', 'metric3Label', 'metric3Value', 'metric3Type', 'metric3Color', 'metric3TextColor', 'metric4Label', 'metric4Value', 'metric4Type', 'metric4Color', 'metric4TextColor', 'metric5Label', 'metric5Value', 'metric5Type', 'metric5Color', 'metric5TextColor', 'metric6Label', 'metric6Value', 'metric6Type', 'metric6Color', 'metric6TextColor'
         ];
         const out = {};
         names.forEach((n) => {
@@ -310,12 +418,23 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
         return `No ${this.memberLabel.toLowerCase()} linked`;
     }
 
+    get titleVisible() {
+        const title = this.rawCardTitle;
+        return !(this.cfg.card && this.cfg.card.show === false) && title.trim() !== '';
+    }
+
+    get rawCardTitle() {
+        const t = (this.cfg.card && this.cfg.card.title) || this.cardTitle;
+        return typeof t === 'string' ? t : '';
+    }
+
+    /** Blank (or only spaces) or show false means no title and no icon, so the card is just its content. */
     get resolvedCardTitle() {
-        return (this.cfg.card && this.cfg.card.title) || this.cardTitle;
+        return this.titleVisible ? this.rawCardTitle.trim() : '';
     }
 
     get cardIcon() {
-        return (this.cfg.card && this.cfg.card.iconName) || 'standard:person_account';
+        return this.titleVisible ? (this.cfg.card && this.cfg.card.iconName) || 'standard:person_account' : undefined;
     }
 
     // ---- Header ----
@@ -456,6 +575,208 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
             .map((id) => this.buildSection(id, cfg.sections[id]));
     }
 
+    // Tab names in the order their first section appears. A section with a "tab" setting lives behind that tab.
+    get tabNames() {
+        const names = [];
+        this.sections.forEach((s) => {
+            if (s.tab && !names.includes(s.tab)) {
+                names.push(s.tab);
+            }
+        });
+        return names;
+    }
+
+    get currentTab() {
+        const names = this.tabNames;
+        return names.includes(this.activeTab) ? this.activeTab : names[0] || '';
+    }
+
+    /** Sections plus, ahead of the first tabbed one, a tab bar item. */
+    get items() {
+        const current = this.currentTab;
+        const out = [];
+        let barDone = false;
+        this.sections.forEach((s) => {
+            if (s.tab && !barDone) {
+                barDone = true;
+                out.push({
+                    id: 'tabbar',
+                    isTabBar: true,
+                    tabs: this.tabNames.map((n) => ({
+                        key: n,
+                        label: n,
+                        selected: String(n === current),
+                        cls: n === current ? 'tab tab-on' : 'tab'
+                    }))
+                });
+            }
+            out.push(s.tab && s.tab !== current ? { ...s, hostClass: s.hostClass + ' is-hidden' } : s);
+        });
+        return out;
+    }
+
+    // ---- Arrange (a per user layout kept in this browser) ----
+
+    get canArrange() {
+        return this.allowArrange !== false;
+    }
+
+    get arrangeLabel() {
+        return this.arranging ? 'Done' : 'Arrange';
+    }
+
+    get arrangeIcon() {
+        return this.arranging ? 'utility:check' : 'utility:rows';
+    }
+
+    get noSavedLayout() {
+        return !this.userLayout;
+    }
+
+    get hasSavedLayout() {
+        return !!this.userLayout;
+    }
+
+    get arrangeRows() {
+        const cfg = this.cfg;
+        const ids = orderedSectionIds(cfg);
+        const tabs = [];
+        ids.forEach((id) => {
+            const t = cfg.sections[id] && typeof cfg.sections[id].tab === 'string' ? cfg.sections[id].tab.trim() : '';
+            if (t && !tabs.includes(t)) {
+                tabs.push(t);
+            }
+        });
+        ['More', 'Details'].forEach((t) => {
+            if (!tabs.includes(t)) {
+                tabs.push(t);
+            }
+        });
+        return ids.map((id, i) => {
+            const sec = cfg.sections[id] || {};
+            const tab = typeof sec.tab === 'string' ? sec.tab.trim() : '';
+            return {
+                id,
+                title: sec.title || id,
+                shown: sec.show !== false,
+                half: sec.width === 'half',
+                cantUp: i === 0,
+                cantDown: i === ids.length - 1,
+                rowClass: sec.show === false ? 'arrange-row arrange-off' : 'arrange-row',
+                tabOptions: [{ value: '', label: 'On the page', selected: tab === '' }].concat(
+                    tabs.map((t) => ({ value: t, label: 'Tab: ' + t, selected: t === tab }))
+                )
+            };
+        });
+    }
+
+    currentLayout() {
+        const cfg = this.cfg;
+        const sections = {};
+        orderedSectionIds(cfg).forEach((id) => {
+            const sec = cfg.sections[id] || {};
+            sections[id] = { width: sec.width === 'half' ? 'half' : 'full', tab: typeof sec.tab === 'string' ? sec.tab : '', show: sec.show !== false };
+        });
+        return { order: orderedSectionIds(cfg), sections };
+    }
+
+    updateLayout(change) {
+        const layout = this.currentLayout();
+        change(layout);
+        this.arrangeStatus = '';
+        this.saveLayout(layout);
+    }
+
+    handleArrangeToggle() {
+        this.arranging = !this.arranging;
+        this.arrangeStatus = '';
+    }
+
+    handleMove(event) {
+        const id = event.currentTarget.dataset.id;
+        const dir = event.currentTarget.dataset.dir === 'up' ? -1 : 1;
+        this.updateLayout((layout) => {
+            const i = layout.order.indexOf(id);
+            const j = i + dir;
+            if (i >= 0 && j >= 0 && j < layout.order.length) {
+                layout.order.splice(j, 0, layout.order.splice(i, 1)[0]);
+            }
+        });
+    }
+
+    handleShowChange(event) {
+        const id = event.currentTarget.dataset.id;
+        const checked = event.target.checked;
+        this.updateLayout((layout) => {
+            layout.sections[id].show = checked;
+        });
+    }
+
+    handleWidthChange(event) {
+        const id = event.currentTarget.dataset.id;
+        const half = event.target.checked;
+        this.updateLayout((layout) => {
+            layout.sections[id].width = half ? 'half' : 'full';
+        });
+    }
+
+    handleTabChange(event) {
+        const id = event.currentTarget.dataset.id;
+        const value = event.target.value;
+        this.updateLayout((layout) => {
+            layout.sections[id].tab = value;
+        });
+    }
+
+    handleDragStart(event) {
+        this._dragId = event.currentTarget.dataset.id;
+        if (event.dataTransfer) {
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/plain', this._dragId);
+        }
+    }
+
+    handleDragOver(event) {
+        event.preventDefault();
+    }
+
+    handleDrop(event) {
+        event.preventDefault();
+        const target = event.currentTarget.dataset.id;
+        const from = this._dragId;
+        this._dragId = undefined;
+        if (!from || from === target) {
+            return;
+        }
+        this.updateLayout((layout) => {
+            layout.order.splice(layout.order.indexOf(from), 1);
+            layout.order.splice(layout.order.indexOf(target), 0, from);
+        });
+    }
+
+    handleResetLayout() {
+        this.saveLayout(undefined);
+        this.arrangeStatus = 'Back to the page settings.';
+    }
+
+    handleCopyLayout() {
+        const json = JSON.stringify(layoutToConfig(this.currentLayout()));
+        const done = () => {
+            this.arrangeStatus = 'Layout JSON copied. Paste it into Config JSON to make it the default for everyone.';
+        };
+        if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(json).then(done, () => {
+                this.arrangeStatus = 'Copy was blocked here. Try again from the full browser tab.';
+            });
+        } else {
+            this.arrangeStatus = 'Copy is not available here.';
+        }
+    }
+
+    handleTab(event) {
+        this.activeTab = event.currentTarget.dataset.tab;
+    }
+
     buildSection(id, sec) {
         const link = sec.link && sec.link.show !== false ? sec.link : null;
         const collapsible = sec.collapsible === true;
@@ -469,6 +790,7 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
             collapsible,
             expanded: collapsible ? expanded : true,
             hostClass: sec.width === 'half' ? 'half' : 'full',
+            tab: typeof sec.tab === 'string' ? sec.tab.trim() : '',
             linkLabel: link ? link.label || 'View all' : '',
             isProfile: id === 'profile',
             isLoans: id === 'loans',
@@ -476,6 +798,7 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
             isApplications: id === 'applications',
             isOpportunities: id === 'opportunities',
             isCampaigns: id === 'campaigns',
+            isMetrics: id === 'metrics',
             isEngagement: id === 'engagement',
             isTrend: id === 'trend',
             pending: false,
@@ -498,6 +821,8 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
                 return { ...base, ...this.opportunityTable(sec) };
             case 'campaigns':
                 return { ...base, ...this.campaignTable(sec) };
+            case 'metrics':
+                return { ...base, ...this.metricsView(sec) };
             case 'engagement':
                 return { ...base, ...this.engagementView(sec) };
             default:
@@ -677,6 +1002,36 @@ export default class FinDemoMember360 extends NavigationMixin(LightningElement) 
             hasRows: rows.length > 0,
             emptyText: 'No applications.',
             moreText: total > rows.length ? `Showing ${rows.length} of ${total}` : ''
+        };
+    }
+
+    metricsView(sec) {
+        const items = Array.isArray(sec.items) ? sec.items : [];
+        const pills = items
+            .map((it, i) => this.metricPill(it, i))
+            .filter(Boolean);
+        return { pills, hasPills: pills.length > 0, emptyText: 'No metrics set. Add them in App Builder (Metric 1 to 6).' };
+    }
+
+    metricPill(it, i) {
+        if (!it || typeof it !== 'object') {
+            return null;
+        }
+        const type = String(it.type || 'number').toLowerCase();
+        const label = it.label === undefined || it.label === null ? '' : String(it.label).trim();
+        const raw = it.value === undefined || it.value === null ? '' : String(it.value).trim();
+        if (type === 'hidden' || (!label && !raw)) {
+            return null;
+        }
+        const palette = ['#0b5cab', '#1b7f4b', '#8a3ffc', '#ba0517', '#c25a00', '#0e7490'];
+        const color = safeColor(it.color) || palette[i % palette.length];
+        const text = safeColor(it.textColor);
+        return {
+            key: 'm' + i,
+            label,
+            hasLabel: !!label,
+            text: formatMetric(raw, type),
+            style: '--c360-pill: ' + color + ';' + (text ? ' --c360-pill-text: ' + text + ';' : '')
         };
     }
 

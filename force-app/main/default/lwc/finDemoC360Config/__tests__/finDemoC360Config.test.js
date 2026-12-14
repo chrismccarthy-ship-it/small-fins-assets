@@ -10,7 +10,8 @@ import {
     orderedSectionIds,
     visibleFields,
     buildRequest,
-    propertiesToConfig
+    propertiesToConfig,
+    layoutToConfig
 } from 'c/finDemoC360Config';
 
 describe('finDemoC360Config', () => {
@@ -72,8 +73,8 @@ describe('finDemoC360Config', () => {
     });
 
     it('orders sections: configured first, the rest after, unknown dropped', () => {
-        expect(orderedSectionIds({ order: ['trend', 'nope', 'profile'] })).toEqual(['trend', 'profile', 'loans', 'cases', 'applications', 'opportunities', 'campaigns', 'engagement']);
-        expect(orderedSectionIds({})).toEqual(['profile', 'loans', 'cases', 'applications', 'opportunities', 'campaigns', 'engagement', 'trend']);
+        expect(orderedSectionIds({ order: ['trend', 'nope', 'profile'] })).toEqual(['trend', 'profile', 'loans', 'cases', 'applications', 'opportunities', 'campaigns', 'metrics', 'engagement']);
+        expect(orderedSectionIds({})).toEqual(['profile', 'loans', 'cases', 'applications', 'opportunities', 'campaigns', 'metrics', 'engagement', 'trend']);
     });
 
     it('lists visible fields with labels', () => {
@@ -94,7 +95,7 @@ describe('finDemoC360Config', () => {
     });
 
     it('converts App Builder properties and skips unset, blank or invalid ones', () => {
-        expect(propertiesToConfig({})).toEqual({ sections: {}, header: {} });
+        expect(propertiesToConfig({})).toEqual({ sections: {}, header: {}, card: {} });
         const cfg = propertiesToConfig({
             showLoans: true,
             showTrend: false,
@@ -208,7 +209,7 @@ describe('finDemoC360Config', () => {
         const { cases, applications } = DEFAULT_CONFIG.sections;
         expect(cases.title).toBe('Cases');
         expect(applications.title).toBe('Applications');
-        expect(new Set(Object.values(DEFAULT_CONFIG.sections).map((s) => s.color)).size).toBe(8);
+        expect(new Set(Object.values(DEFAULT_CONFIG.sections).map((s) => s.color)).size).toBe(9);
         expect(visibleFields(cases).map((f) => f.key)).toEqual(['caseNumber', 'subject', 'status', 'createdDate']);
         expect(visibleFields(applications).map((f) => f.key)).toEqual(['name', 'title', 'status', 'submissionDate']);
         const req = buildRequest(mergeConfig(DEFAULT_CONFIG, propertiesToConfig({ casesLimit: 9, casesOpenOnly: true, applicationsLimit: 3 })));
@@ -246,7 +247,63 @@ describe('finDemoC360Config', () => {
         expect(visibleFields(DEFAULT_CONFIG.sections.engagement).map((f) => f.key)).toEqual(['visits', 'viewing']);
     });
 
+    it('lets App Builder show or hide the card title and the member card', () => {
+        const cfg = propertiesToConfig({ showCardTitle: false, showMemberCard: false });
+        expect(cfg.card.show).toBe(false);
+        expect(cfg.header.show).toBe(false);
+        expect(propertiesToConfig({}).card).toEqual({});
+        expect(DEFAULT_CONFIG.card.show).toBe(true);
+    });
+
     it('has no Last click field', () => {
         expect(DEFAULT_CONFIG.sections.engagement.fields.lastClick).toBeUndefined();
+    });
+});
+
+describe('custom metric pills', () => {
+    it('ships starter pills and leaves them alone when no metric property is set', () => {
+        expect(propertiesToConfig({}).sections.metrics).toBeUndefined();
+        expect(DEFAULT_CONFIG.sections.metrics.items.length).toBeGreaterThan(2);
+    });
+
+    it('renames, retypes and recolors one slot while keeping the others', () => {
+        const items = propertiesToConfig({ metric2Label: 'Click rate', metric2Value: '41', metric2Type: 'Percent', metric2Color: '#ff0066', metric2TextColor: '#000000' }).sections.metrics.items;
+        expect(items[1]).toMatchObject({ label: 'Click rate', value: '41', type: 'percent', color: '#ff0066', textColor: '#000000' });
+        expect(items[0].label).toBe('Outreach count');
+    });
+
+    it('fills a new slot and hides a default one; Default type keeps the built in type', () => {
+        const items = propertiesToConfig({ metric6Label: 'Tier', metric6Value: 'Gold', metric6Type: 'Text', metric1Type: 'Hidden', metric3Type: 'Default', metric3Label: 'Done' }).sections.metrics.items;
+        expect(items[5]).toMatchObject({ label: 'Tier', value: 'Gold', type: 'text' });
+        expect(items[0].type).toBe('hidden');
+        expect(items[2]).toMatchObject({ label: 'Done', type: 'percent' });
+    });
+
+    it('lets inline JSON replace the whole list', () => {
+        const cfg = mergeConfig(DEFAULT_CONFIG, { sections: { metrics: { items: [{ label: 'One', value: '1', type: 'number' }] } } });
+        expect(cfg.sections.metrics.items).toHaveLength(1);
+    });
+});
+
+describe('toggle conflicts', () => {
+    it('says so when a config record undoes an App Builder show toggle', () => {
+        const r = resolveConfig(JSON.stringify({ sections: { cases: { show: false } } }), '', { showCases: true });
+        expect(r.config.sections.cases.show).toBe(false);
+        expect(r.errors.join(' ')).toMatch(/Show cases is on in App Builder/);
+        expect(resolveConfig('', '', { showCases: false }).errors).toEqual([]);
+    });
+});
+
+describe('layoutToConfig', () => {
+    it('keeps valid order, width, show and tab, and drops anything else', () => {
+        const cfg = layoutToConfig({
+            order: ['trend', 'nope', 'trend', 'profile'],
+            sections: { cases: { width: 'half', tab: 'Work<script>', show: false }, bogus: { width: 'half' }, trend: { width: 'huge' } }
+        });
+        expect(cfg.order).toEqual(['trend', 'profile']);
+        expect(cfg.sections.cases).toEqual({ width: 'half', tab: 'Workscript', show: false });
+        expect(cfg.sections.bogus).toBeUndefined();
+        expect(cfg.sections.trend).toBeUndefined();
+        expect(layoutToConfig('x')).toEqual({});
     });
 });

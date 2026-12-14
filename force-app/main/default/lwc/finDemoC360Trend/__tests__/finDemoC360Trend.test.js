@@ -91,7 +91,7 @@ describe('c-fin-demo-c360-trend', () => {
         expect(el.shadowRoot.querySelectorAll('polygon.area')).toHaveLength(SERIES.length);
         expect(el.shadowRoot.querySelectorAll('polyline')).toHaveLength(SERIES.length);
         expect(el.shadowRoot.querySelector('polyline').getAttribute('points')).not.toContain('NaN');
-        expect(el.shadowRoot.querySelector('.note').textContent).toContain('Left axis');
+        expect(el.shadowRoot.querySelector('.note').textContent).toBe('');
     });
 
     it('adds y axis labels only on a shared scale', async () => {
@@ -108,5 +108,29 @@ describe('c-fin-demo-c360-trend', () => {
         const empty = mount({ series: [] });
         await flush();
         expect(empty.shadowRoot.textContent).toContain('No trend data');
+    });
+});
+
+describe('chart width', () => {
+    it('fills the width the container gives it', async () => {
+        const original = global.ResizeObserver;
+        let callback;
+        global.ResizeObserver = class {
+            constructor(cb) {
+                callback = cb;
+            }
+            observe() {}
+            disconnect() {}
+        };
+        const Trend = require('c/finDemoC360Trend').default;
+        const el = createElement('c-fin-demo-c360-trend', { is: Trend });
+        el.series = [{ key: 'a', label: 'A', unit: '', decimals: 0, color: '#0b5cab', points: [{ period: '2026-01-01', value: 1 }, { period: '2026-02-01', value: 2 }] }];
+        document.body.appendChild(el);
+        el.getBoundingClientRect = () => ({ width: 1500 });
+        callback();
+        await Promise.resolve();
+        expect(el.shadowRoot.querySelector('svg').getAttribute('viewBox')).toMatch(/^0 0 1500 /);
+        document.body.removeChild(el);
+        global.ResizeObserver = original;
     });
 });

@@ -137,6 +137,41 @@
     margin-block-end: var(--slds-g-spacing-1, 0.25rem);
 }
 
+/* Custom metric pills: one rounded pill per metric, each tinted from its own --c360-pill color */
+.pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pill {
+    --c360-pill: var(--slds-g-color-accent-1, #0b5cab);
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    min-inline-size: 0;
+    padding: 0.25rem 0.875rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--c360-pill) 14%, var(--c360-surface, var(--slds-g-color-surface-container-1, #ffffff)));
+    border: 1px solid color-mix(in srgb, var(--c360-pill) 35%, transparent);
+    color: var(--c360-pill-text, var(--c360-text, var(--slds-g-color-on-surface-1, #181818)));
+}
+
+.pill-label {
+    font-size: var(--slds-g-font-scale-neg-1, 0.8125rem);
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--c360-pill-text, color-mix(in srgb, var(--c360-pill) 72%, var(--slds-g-color-on-surface-1, #181818)));
+}
+
+.pill-value {
+    font-size: var(--slds-g-font-scale-1, 1rem);
+    font-weight: var(--slds-g-font-weight-7, 700);
+    color: var(--c360-pill-text, color-mix(in srgb, var(--c360-pill) 85%, var(--slds-g-color-on-surface-1, #181818)));
+}
+
 /* Engagement boxes: three rounded cards, one color each, tinted from --c360-box (no borders) */
 .boxes {
     display: grid;
@@ -216,4 +251,97 @@
 
 .box .change {
     margin-block: var(--slds-g-spacing-1, 0.25rem) 0;
+}
+
+/* Tabs for sections that live behind a tab (Layout preset: Glance with tabs, or a section's Tab setting) */
+.is-hidden {
+    display: none;
+}
+
+.tabbar {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: var(--slds-g-spacing-1, 0.25rem);
+    border-block-end: 1px solid var(--slds-g-color-border-1, #e5e5e5);
+}
+
+.tab {
+    padding: 0.375rem 0.875rem;
+    border: 0;
+    border-block-end: 2px solid transparent;
+    background: transparent;
+    font: inherit;
+    font-weight: var(--slds-g-font-weight-6, 600);
+    color: var(--slds-g-color-on-surface-2, #5c5c5c);
+    cursor: pointer;
+}
+
+.tab:focus-visible {
+    outline: var(--slds-g-sizing-border-2, 2px) solid var(--slds-g-color-accent-1, #0b5cab);
+    outline-offset: -2px;
+}
+
+.tab-on {
+    color: var(--slds-g-color-accent-1, #0b5cab);
+    border-block-end-color: var(--slds-g-color-accent-1, #0b5cab);
+}
+
+/* Arrange panel: one row per section, drag or buttons, saved per user in this browser */
+.arrange {
+    margin-block-end: var(--slds-g-spacing-3, 0.75rem);
+    padding: var(--slds-g-spacing-2, 0.5rem) var(--slds-g-spacing-3, 0.75rem);
+    border: 1px dashed var(--slds-g-color-border-2, #c9c9c9);
+    border-radius: var(--slds-g-radius-border-3, 0.75rem);
+    background: var(--slds-g-color-surface-container-1, #ffffff);
+}
+
+.arrange-help {
+    margin: 0 0 var(--slds-g-spacing-2, 0.5rem);
+    font-size: var(--slds-g-font-scale-neg-1, 0.8125rem);
+    color: var(--slds-g-color-on-surface-2, #5c5c5c);
+}
+
+.arrange-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    padding: 0.25rem 0.5rem;
+    border-block-end: 1px solid var(--slds-g-color-border-1, #e5e5e5);
+    cursor: grab;
+}
+
+.arrange-off {
+    opacity: 0.6;
+}
+
+.arrange-name {
+    flex: 1 1 8rem;
+    font-weight: var(--slds-g-font-weight-6, 600);
+}
+
+.arrange-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: var(--slds-g-font-scale-neg-1, 0.8125rem);
+}
+
+.arrange-tab {
+    font: inherit;
+    font-size: var(--slds-g-font-scale-neg-1, 0.8125rem);
+    max-inline-size: 9rem;
+}
+
+.arrange-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--slds-g-spacing-2, 0.5rem);
+    margin-block-start: var(--slds-g-spacing-2, 0.5rem);
+}
+
+.arrange-status {
+    font-size: var(--slds-g-font-scale-neg-1, 0.8125rem);
+    color: var(--slds-g-color-on-surface-2, #5c5c5c);
 }

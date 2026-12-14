@@ -1,8 +1,8 @@
 import { LightningElement, api } from 'lwc';
 import { safeColor } from 'c/finDemoC360Config';
 
-const W = 640;
-const H = 190;
+const DEFAULT_W = 960;
+const MIN_W = 240;
 const PAD_T = 12;
 const PAD_B = 28;
 const PAD_R = 12;
@@ -31,6 +31,40 @@ export default class FinDemoC360Trend extends LightningElement {
     @api series = [];
     @api scale = 'normalized';
     hiddenKeys = [];
+    width = DEFAULT_W; // measured from the container, so the chart always fills the width the page gives it
+    _observer;
+
+    renderedCallback() {
+        if (this._observer || typeof ResizeObserver === 'undefined') {
+            return;
+        }
+        this._observer = new ResizeObserver(() => this.measure());
+        this._observer.observe(this.template.host);
+        this.measure();
+    }
+
+    disconnectedCallback() {
+        if (this._observer) {
+            this._observer.disconnect();
+            this._observer = undefined;
+        }
+    }
+
+    measure() {
+        const w = Math.round(this.template.host.getBoundingClientRect().width);
+        if (w >= MIN_W && w !== this.width) {
+            this.width = w;
+        }
+    }
+
+    get W() {
+        return this.width;
+    }
+
+    // a little taller on a wide page, never taller than 220
+    get H() {
+        return Math.round(Math.min(220, Math.max(140, this.width * 0.15)));
+    }
 
     get shared() {
         return this.scale === 'shared';
@@ -49,7 +83,7 @@ export default class FinDemoC360Trend extends LightningElement {
     }
 
     get viewBox() {
-        return `0 0 ${W} ${H}`;
+        return `0 0 ${this.W} ${this.H}`;
     }
 
     get cleaned() {
@@ -73,6 +107,8 @@ export default class FinDemoC360Trend extends LightningElement {
         const visible = all.filter((s) => !this.hiddenKeys.includes(s.key));
         const periods = Array.from(new Set(all.flatMap((s) => s.points.map((p) => String(p.period))))).sort();
         const n = periods.length;
+        const W = this.W;
+        const H = this.H;
         const plotW = W - this.padL - this.padR;
         const plotH = H - PAD_T - PAD_B;
         const xAt = (i) => this.padL + (n <= 1 ? plotW / 2 : (i * plotW) / (n - 1));
@@ -115,7 +151,7 @@ export default class FinDemoC360Trend extends LightningElement {
                     key: `${s.key}-${i}`,
                     cx: q.x.toFixed(1),
                     cy: q.y.toFixed(1),
-                    r: i === pts.length - 1 ? 4 : 2.5,
+                    r: i === pts.length - 1 ? 2.5 : 1.5,
                     title: `${s.label || s.key}, ${monthLabel(q.p.period)}: ${fmt(q.p.value, s.decimals)}${s.unit || ''}`
                 }))
             };
@@ -207,7 +243,7 @@ export default class FinDemoC360Trend extends LightningElement {
 
     get scaleNote() {
         if (this.dual) {
-            return 'Left axis and right axis follow the first and second metric.';
+            return '';
         }
         return this.shared ? '' : 'Each metric is drawn against its own range.';
     }

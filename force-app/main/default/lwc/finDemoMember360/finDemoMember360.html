@@ -1,5 +1,8 @@
 <template>
     <lightning-card title={resolvedCardTitle} icon-name={cardIcon}>
+        <template lwc:if={canArrange}>
+            <lightning-button slot="actions" label={arrangeLabel} icon-name={arrangeIcon} variant="neutral" onclick={handleArrangeToggle}></lightning-button>
+        </template>
         <div class="slds-is-relative slds-p-horizontal_medium body">
             <template lwc:if={isLoading}>
                 <lightning-spinner alternative-text="Loading member" size="small"></lightning-spinner>
@@ -7,7 +10,7 @@
             <template lwc:if={hasConfigErrors}>
                 <div class="config-warning" role="status">
                     <template for:each={configErrors} for:item="msg">
-                        <p key={msg}>{msg} Defaults are used for that part.</p>
+                        <p key={msg}>{msg}</p>
                     </template>
                 </div>
             </template>
@@ -64,8 +67,42 @@
                     </div>
                 </template>
 
+                <template lwc:if={arranging}>
+                    <div class="arrange" role="group" aria-label="Arrange sections">
+                        <p class="arrange-help">Drag a row, or use the arrows, to reorder. Changes save in this browser and show right away.</p>
+                        <template for:each={arrangeRows} for:item="r">
+                            <div key={r.id} class={r.rowClass} draggable="true" data-id={r.id} ondragstart={handleDragStart} ondragover={handleDragOver} ondrop={handleDrop}>
+                                <lightning-icon icon-name="utility:drag_and_drop" size="x-small" alternative-text="Drag to reorder"></lightning-icon>
+                                <span class="arrange-name">{r.title}</span>
+                                <lightning-button-icon icon-name="utility:arrowup" variant="bare" size="small" alternative-text="Move up" data-id={r.id} data-dir="up" disabled={r.cantUp} onclick={handleMove}></lightning-button-icon>
+                                <lightning-button-icon icon-name="utility:arrowdown" variant="bare" size="small" alternative-text="Move down" data-id={r.id} data-dir="down" disabled={r.cantDown} onclick={handleMove}></lightning-button-icon>
+                                <label class="arrange-check"><input type="checkbox" checked={r.shown} data-id={r.id} onchange={handleShowChange} />Show</label>
+                                <label class="arrange-check"><input type="checkbox" checked={r.half} data-id={r.id} onchange={handleWidthChange} />Half width</label>
+                                <select class="arrange-tab" aria-label="Where it sits" data-id={r.id} onchange={handleTabChange}>
+                                    <template for:each={r.tabOptions} for:item="o">
+                                        <option key={o.label} value={o.value} selected={o.selected}>{o.label}</option>
+                                    </template>
+                                </select>
+                            </div>
+                        </template>
+                        <div class="arrange-actions">
+                            <lightning-button label="Copy layout JSON" variant="neutral" onclick={handleCopyLayout}></lightning-button>
+                            <lightning-button label="Reset to page settings" variant="neutral" onclick={handleResetLayout} disabled={noSavedLayout}></lightning-button>
+                            <span class="arrange-status" role="status">{arrangeStatus}</span>
+                        </div>
+                    </div>
+                </template>
+
                 <div class="sections">
-                <template for:each={sections} for:item="s">
+                <template for:each={items} for:item="s">
+                    <template lwc:if={s.isTabBar}>
+                        <div key={s.id} class="tabbar full" role="tablist">
+                            <template for:each={s.tabs} for:item="t">
+                                <button key={t.key} type="button" role="tab" class={t.cls} aria-selected={t.selected} data-tab={t.key} onclick={handleTab}>{t.label}</button>
+                            </template>
+                        </div>
+                    </template>
+                    <template lwc:else>
                     <c-fin-demo-c360-section
                         key={s.id}
                         class={s.hostClass}
@@ -160,6 +197,22 @@
                             ></c-fin-demo-c360-rows>
                         </template>
 
+                        <template lwc:elseif={s.isMetrics}>
+                            <template lwc:if={s.hasPills}>
+                                <ul class="pills">
+                                    <template for:each={s.pills} for:item="p">
+                                        <li key={p.key} class="pill" style={p.style}>
+                                            <span lwc:if={p.hasLabel} class="pill-label">{p.label}</span>
+                                            <span class="pill-value">{p.text}</span>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </template>
+                            <template lwc:else>
+                                <p class="muted">{s.emptyText}</p>
+                            </template>
+                        </template>
+
                         <template lwc:elseif={s.isEngagement}>
                             <template lwc:if={s.pending}>
                                 <p class="muted">Loading engagement...</p>
@@ -244,6 +297,7 @@
                             </template>
                         </template>
                     </c-fin-demo-c360-section>
+                    </template>
                 </template>
                 </div>
             </template>

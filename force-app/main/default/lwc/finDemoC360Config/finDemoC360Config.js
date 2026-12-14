@@ -3,7 +3,10 @@
 
 const BLOCKED_KEYS = ['__proto__', 'constructor', 'prototype'];
 
-export const SECTION_IDS = ['profile', 'loans', 'cases', 'applications', 'opportunities', 'campaigns', 'engagement', 'trend'];
+export const SECTION_IDS = ['profile', 'loans', 'cases', 'applications', 'opportunities', 'campaigns', 'metrics', 'engagement', 'trend'];
+
+export const METRIC_SLOTS = 6; // App Builder offers this many custom metric pills
+export const METRIC_TYPES = ['number', 'percent', 'text'];
 
 export const DEFAULT_RATE_CHANGE = 14; // engagement rate, percent up from the prior month
 export const DEFAULT_VISITS_CHANGE = -8; // visits, percent down from the prior month
@@ -30,7 +33,7 @@ export const DEFAULT_CONFIG = {
         color: '',
         background: ''
     },
-    card: { title: '', iconName: 'standard:person_account' },
+    card: { show: true, title: '', iconName: 'standard:person_account' }, // show false hides the card title and icon
     order: SECTION_IDS,
     data: { sampleWhenEmpty: true, showSampleBadge: false },
     sections: {
@@ -158,6 +161,26 @@ export const DEFAULT_CONFIG = {
                 startDate: { show: true, label: 'Started' }
             }
         },
+        // Custom metric pills under Marketing campaigns. Each item: { label, value, type: number|percent|text|hidden, color, textColor }.
+        // color tints the pill and its value; textColor (optional) sets the text color. Edit in App Builder (Metric 1 to 6) or JSON.
+        metrics: {
+            show: true,
+            title: 'Key metrics',
+            width: 'full',
+            collapsible: false,
+            expanded: true,
+            color: '#0e7490',
+            textColor: '',
+            heightPx: 0,
+            link: null,
+            items: [
+                { label: 'Outreach count', value: '12', type: 'number', color: '#0b5cab', textColor: '' },
+                { label: 'Open rate', value: '38', type: 'percent', color: '#1b7f4b', textColor: '' },
+                { label: 'Completion rate', value: '64', type: 'percent', color: '#8a3ffc', textColor: '' },
+                { label: 'Bounce rate', value: '2.1', type: 'percent', color: '#ba0517', textColor: '' },
+                { label: 'Preferred channel', value: 'Email', type: 'text', color: '#c25a00', textColor: '' }
+            ]
+        },
         engagement: {
             show: true,
             title: 'Web and portal engagement',
@@ -206,6 +229,37 @@ export const DEFAULT_CONFIG = {
                 { key: 'nps', label: 'NPS', unit: '', decimals: 0, color: 'var(--slds-g-color-warning-1, #dd7a01)', show: true },
                 { key: 'digital_logins', label: 'Digital logins', unit: '', decimals: 0, color: 'var(--slds-g-color-error-1, #ba0517)', show: false }
             ]
+        }
+    }
+};
+
+/**
+ * Layout presets, applied under the App Builder properties. "glance" shows the key metrics, profile, Cases and
+ * Applications first and puts the rest behind tabs (a section's "tab" is the tab it lives in).
+ */
+export const LAYOUT_PRESETS = {
+    glance: {
+        order: ['metrics', 'profile', 'cases', 'applications', 'loans', 'opportunities', 'campaigns', 'engagement', 'trend'],
+        sections: {
+            opportunities: { tab: 'More' },
+            campaigns: { tab: 'More' },
+            engagement: { tab: 'Engagement' },
+            trend: { tab: 'Trends' }
+        }
+    },
+    // For a second instance in the side column next to the Case Summary: only Cases and Applications, no member card.
+    work: {
+        header: { show: false },
+        sections: {
+            profile: { show: false },
+            loans: { show: false },
+            opportunities: { show: false },
+            campaigns: { show: false },
+            metrics: { show: false },
+            engagement: { show: false },
+            trend: { show: false },
+            cases: { width: 'full' },
+            applications: { width: 'full' }
         }
     }
 };
@@ -363,7 +417,13 @@ function parseLinkList(id, text) {
  */
 export function propertiesToConfig(p) {
     const props = p || {};
-    const out = { sections: {}, header: {} };
+    const out = { sections: {}, header: {}, card: {} };
+    if (typeof props.showCardTitle === 'boolean') {
+        out.card.show = props.showCardTitle;
+    }
+    if (typeof props.showMemberCard === 'boolean') {
+        out.header.show = props.showMemberCard;
+    }
     SECTION_IDS.forEach((id) => {
         const s = {};
         if (typeof props['show' + cap(id)] === 'boolean') {
@@ -377,6 +437,9 @@ export function propertiesToConfig(p) {
         }
         if (trimmed(props[id + 'TextColor'])) {
             s.textColor = trimmed(props[id + 'TextColor']);
+        }
+        if (trimmed(props[id + 'Tab'])) {
+            s.tab = trimmed(props[id + 'Tab']);
         }
         const width = normalizeKey(props[id + 'Width']);
         if (width === 'full' || width === 'half') {
@@ -416,6 +479,39 @@ export function propertiesToConfig(p) {
             out.sections[id] = { ...out.sections[id], [key]: positiveInt(v) };
         }
     });
+    const base = DEFAULT_CONFIG.sections.metrics.items;
+    const slots = [];
+    let touched = false;
+    for (let n = 1; n <= METRIC_SLOTS; n++) {
+        const patch = {};
+        const label = trimmed(props['metric' + n + 'Label']);
+        const value = props['metric' + n + 'Value'];
+        const type = normalizeKey(props['metric' + n + 'Type']);
+        const color = trimmed(props['metric' + n + 'Color']);
+        const textColor = trimmed(props['metric' + n + 'TextColor']);
+        if (label) {
+            patch.label = label;
+        }
+        if (value !== undefined && value !== null && String(value).trim() !== '') {
+            patch.value = String(value).trim();
+        }
+        if (METRIC_TYPES.includes(type) || type === 'hidden') {
+            patch.type = type;
+        }
+        if (color) {
+            patch.color = color;
+        }
+        if (textColor) {
+            patch.textColor = textColor;
+        }
+        if (Object.keys(patch).length) {
+            touched = true;
+        }
+        slots.push({ ...(base[n - 1] || {}), ...patch });
+    }
+    if (touched) {
+        out.sections.metrics = { ...out.sections.metrics, items: slots };
+    }
     if (typeof props.casesOpenOnly === 'boolean') {
         out.sections.cases = { ...out.sections.cases, openOnly: props.casesOpenOnly };
     }
@@ -476,18 +572,29 @@ export function propertiesToConfig(p) {
  */
 export function resolveConfig(namedJson, inlineJson, props) {
     const errors = [];
-    let cfg = props ? mergeConfig(DEFAULT_CONFIG, propertiesToConfig(props)) : DEFAULT_CONFIG;
+    const preset = props && LAYOUT_PRESETS[normalizeKey(props.layoutPreset).replace(/(with)?tabs$|column$/, '')];
+    let cfg = props ? mergeConfig(preset ? mergeConfig(DEFAULT_CONFIG, preset) : DEFAULT_CONFIG, propertiesToConfig(props)) : DEFAULT_CONFIG;
     [
         ['Named config', namedJson],
         ['Inline config', inlineJson]
     ].forEach(([label, json]) => {
         const r = parseConfigJson(json);
         if (r.error) {
-            errors.push(label + ': ' + r.error);
+            errors.push(label + ': ' + r.error + ' Defaults are used for that part.');
         } else if (r.value) {
             cfg = mergeConfig(cfg, r.value);
         }
     });
+    if (props) {
+        // A Config JSON or named config sits above the App Builder toggles. Say so when it undoes a toggle.
+        SECTION_IDS.forEach((id) => {
+            const want = props['show' + cap(id)];
+            const sec = cfg.sections[id];
+            if (typeof want === 'boolean' && sec && (sec.show !== false) !== want) {
+                errors.push('Show ' + id + ' is ' + (want ? 'on' : 'off') + ' in App Builder, but the Config JSON or config record sets it ' + (want ? 'off' : 'on') + '. Remove its show setting there so the checkbox applies.');
+            }
+        });
+    }
     return { config: cfg, errors };
 }
 
@@ -529,6 +636,47 @@ export function safeLinkUrl(value) {
     }
     const v = value.trim();
     return /^https?:\/\/\S+$/i.test(v) || /^\/(?!\/)\S*$/.test(v) ? v : '';
+}
+
+/**
+ * Turns a saved Arrange layout ({ order, sections: { id: { width, tab, show } } }) into a partial config.
+ * The layout comes from browser storage, so everything is checked: unknown ids, widths and long or odd tab names are dropped.
+ */
+export function layoutToConfig(layout) {
+    const out = {};
+    if (!layout || typeof layout !== 'object') {
+        return out;
+    }
+    if (Array.isArray(layout.order)) {
+        const order = layout.order.filter((id, i) => SECTION_IDS.includes(id) && layout.order.indexOf(id) === i);
+        if (order.length) {
+            out.order = order;
+        }
+    }
+    const sections = {};
+    SECTION_IDS.forEach((id) => {
+        const src = layout.sections && layout.sections[id];
+        if (!src || typeof src !== 'object') {
+            return;
+        }
+        const s = {};
+        if (src.width === 'half' || src.width === 'full') {
+            s.width = src.width;
+        }
+        if (typeof src.show === 'boolean') {
+            s.show = src.show;
+        }
+        if (typeof src.tab === 'string') {
+            s.tab = src.tab.replace(/[^\w .&/-]/g, '').trim().slice(0, 30);
+        }
+        if (Object.keys(s).length) {
+            sections[id] = s;
+        }
+    });
+    if (Object.keys(sections).length) {
+        out.sections = sections;
+    }
+    return out;
 }
 
 /** Section ids in display order: the configured order first, then any left out. Unknown ids are dropped. */

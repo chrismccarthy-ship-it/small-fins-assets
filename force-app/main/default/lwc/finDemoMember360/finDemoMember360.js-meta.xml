@@ -20,8 +20,22 @@
         name="cardTitle"
         type="String"
         label="Card title"
-        description="Title of the card."
+        description="Name shown at the top of the component. Type a single space to leave it blank, or untick Show card title."
         default="Member 360"
+      />
+            <property
+        name="showCardTitle"
+        type="Boolean"
+        label="Show card title"
+        description="Show or hide the title and icon at the top of the component."
+        default="true"
+      />
+            <property
+        name="showMemberCard"
+        type="Boolean"
+        label="Show member card"
+        description="Show or hide the card at the top with the member photo, name, title, tier and risk."
+        default="true"
       />
             <property
         name="memberLabel"
@@ -641,6 +655,314 @@
         label="Trends: include NPS"
         description="Draw the NPS series."
         default="true"
+      />
+            <property
+        name="showMetrics"
+        type="Boolean"
+        label="Metrics: show section"
+        description="Show the custom metric pills under Marketing campaigns."
+        default="true"
+      />
+            <property
+        name="metricsTitle"
+        type="String"
+        label="Metrics: title"
+        description="Title of the metric pills section. Default is Key metrics."
+      />
+            <property
+        name="metricsColor"
+        type="String"
+        label="Metrics: title color"
+        description="Accent color of the section title. Hex such as #0b5cab, rgb(), a color name or an SLDS hook."
+      />
+            <property
+        name="metricsTextColor"
+        type="String"
+        label="Metrics: text color"
+        description="Color of the section title text. Blank uses the theme text color."
+      />
+            <property
+        name="metricsWidth"
+        type="String"
+        label="Metrics: width"
+        description="Full spans the page. Half shares a row with a neighbouring half section."
+        default="Default"
+        datasource="Default,Full,Half"
+      />
+            <property
+        name="metricsOpen"
+        type="String"
+        label="Metrics: open state"
+        description="Default keeps the built in setting. Expanded or Collapsed sets how the section opens. Always open removes the toggle."
+        default="Default"
+        datasource="Default,Expanded,Collapsed,Always open"
+      />
+            <property
+        name="metric1Label"
+        type="String"
+        label="Metric 1: name"
+        description="The pill name, for example Open rate. Rename it to anything."
+      />
+            <property
+        name="metric1Value"
+        type="String"
+        label="Metric 1: value"
+        description="What the pill shows: a number, a percent number (38 or 38%) or any text."
+      />
+            <property
+        name="metric1Type"
+        type="String"
+        label="Metric 1: type"
+        description="Number formats with thousands separators. Percent adds a % sign. Text shows the value as typed. Hidden removes the pill. Default keeps the built in type."
+        default="Default"
+        datasource="Default,Number,Percent,Text,Hidden"
+      />
+            <property
+        name="metric1Color"
+        type="String"
+        label="Metric 1: pill color"
+        description="Tint color of this pill. Hex such as #8a3ffc, rgb(), a color name or an SLDS hook."
+      />
+            <property
+        name="metric1TextColor"
+        type="String"
+        label="Metric 1: text color"
+        description="Optional text color for this pill. Blank uses a darker shade of the pill color."
+      />
+            <property
+        name="metric2Label"
+        type="String"
+        label="Metric 2: name"
+        description="The pill name, for example Open rate. Rename it to anything."
+      />
+            <property
+        name="metric2Value"
+        type="String"
+        label="Metric 2: value"
+        description="What the pill shows: a number, a percent number (38 or 38%) or any text."
+      />
+            <property
+        name="metric2Type"
+        type="String"
+        label="Metric 2: type"
+        description="Number formats with thousands separators. Percent adds a % sign. Text shows the value as typed. Hidden removes the pill. Default keeps the built in type."
+        default="Default"
+        datasource="Default,Number,Percent,Text,Hidden"
+      />
+            <property
+        name="metric2Color"
+        type="String"
+        label="Metric 2: pill color"
+        description="Tint color of this pill. Hex such as #8a3ffc, rgb(), a color name or an SLDS hook."
+      />
+            <property
+        name="metric2TextColor"
+        type="String"
+        label="Metric 2: text color"
+        description="Optional text color for this pill. Blank uses a darker shade of the pill color."
+      />
+            <property
+        name="metric3Label"
+        type="String"
+        label="Metric 3: name"
+        description="The pill name, for example Open rate. Rename it to anything."
+      />
+            <property
+        name="metric3Value"
+        type="String"
+        label="Metric 3: value"
+        description="What the pill shows: a number, a percent number (38 or 38%) or any text."
+      />
+            <property
+        name="metric3Type"
+        type="String"
+        label="Metric 3: type"
+        description="Number formats with thousands separators. Percent adds a % sign. Text shows the value as typed. Hidden removes the pill. Default keeps the built in type."
+        default="Default"
+        datasource="Default,Number,Percent,Text,Hidden"
+      />
+            <property
+        name="metric3Color"
+        type="String"
+        label="Metric 3: pill color"
+        description="Tint color of this pill. Hex such as #8a3ffc, rgb(), a color name or an SLDS hook."
+      />
+            <property
+        name="metric3TextColor"
+        type="String"
+        label="Metric 3: text color"
+        description="Optional text color for this pill. Blank uses a darker shade of the pill color."
+      />
+            <property
+        name="metric4Label"
+        type="String"
+        label="Metric 4: name"
+        description="The pill name, for example Open rate. Rename it to anything."
+      />
+            <property
+        name="metric4Value"
+        type="String"
+        label="Metric 4: value"
+        description="What the pill shows: a number, a percent number (38 or 38%) or any text."
+      />
+            <property
+        name="metric4Type"
+        type="String"
+        label="Metric 4: type"
+        description="Number formats with thousands separators. Percent adds a % sign. Text shows the value as typed. Hidden removes the pill. Default keeps the built in type."
+        default="Default"
+        datasource="Default,Number,Percent,Text,Hidden"
+      />
+            <property
+        name="metric4Color"
+        type="String"
+        label="Metric 4: pill color"
+        description="Tint color of this pill. Hex such as #8a3ffc, rgb(), a color name or an SLDS hook."
+      />
+            <property
+        name="metric4TextColor"
+        type="String"
+        label="Metric 4: text color"
+        description="Optional text color for this pill. Blank uses a darker shade of the pill color."
+      />
+            <property
+        name="metric5Label"
+        type="String"
+        label="Metric 5: name"
+        description="The pill name, for example Open rate. Rename it to anything."
+      />
+            <property
+        name="metric5Value"
+        type="String"
+        label="Metric 5: value"
+        description="What the pill shows: a number, a percent number (38 or 38%) or any text."
+      />
+            <property
+        name="metric5Type"
+        type="String"
+        label="Metric 5: type"
+        description="Number formats with thousands separators. Percent adds a % sign. Text shows the value as typed. Hidden removes the pill. Default keeps the built in type."
+        default="Default"
+        datasource="Default,Number,Percent,Text,Hidden"
+      />
+            <property
+        name="metric5Color"
+        type="String"
+        label="Metric 5: pill color"
+        description="Tint color of this pill. Hex such as #8a3ffc, rgb(), a color name or an SLDS hook."
+      />
+            <property
+        name="metric5TextColor"
+        type="String"
+        label="Metric 5: text color"
+        description="Optional text color for this pill. Blank uses a darker shade of the pill color."
+      />
+            <property
+        name="metric6Label"
+        type="String"
+        label="Metric 6: name"
+        description="The pill name, for example Open rate. Rename it to anything."
+      />
+            <property
+        name="metric6Value"
+        type="String"
+        label="Metric 6: value"
+        description="What the pill shows: a number, a percent number (38 or 38%) or any text."
+      />
+            <property
+        name="metric6Type"
+        type="String"
+        label="Metric 6: type"
+        description="Number formats with thousands separators. Percent adds a % sign. Text shows the value as typed. Hidden removes the pill. Default keeps the built in type."
+        default="Default"
+        datasource="Default,Number,Percent,Text,Hidden"
+      />
+            <property
+        name="metric6Color"
+        type="String"
+        label="Metric 6: pill color"
+        description="Tint color of this pill. Hex such as #8a3ffc, rgb(), a color name or an SLDS hook."
+      />
+            <property
+        name="metric6TextColor"
+        type="String"
+        label="Metric 6: text color"
+        description="Optional text color for this pill. Blank uses a darker shade of the pill color."
+      />
+            <property
+        name="layoutPreset"
+        type="String"
+        label="Layout preset"
+        description="Default keeps the layout you set below. Glance with tabs puts key metrics, profile, Cases and Applications first and the rest behind tabs. Work column shows only Cases and Applications, for a second copy in the side column. Your own settings below still win."
+        default="Default"
+        datasource="Default,Glance with tabs,Work column"
+      />
+            <property
+        name="profileTab"
+        type="String"
+        label="Profile: tab"
+        description="Name of the tab this section sits behind, for example More. Blank shows it on the page. Sections with the same name share a tab."
+      />
+            <property
+        name="loansTab"
+        type="String"
+        label="Loans: tab"
+        description="Name of the tab this section sits behind, for example More. Blank shows it on the page. Sections with the same name share a tab."
+      />
+            <property
+        name="casesTab"
+        type="String"
+        label="Cases: tab"
+        description="Name of the tab this section sits behind, for example More. Blank shows it on the page. Sections with the same name share a tab."
+      />
+            <property
+        name="applicationsTab"
+        type="String"
+        label="Applications: tab"
+        description="Name of the tab this section sits behind, for example More. Blank shows it on the page. Sections with the same name share a tab."
+      />
+            <property
+        name="opportunitiesTab"
+        type="String"
+        label="Opportunities: tab"
+        description="Name of the tab this section sits behind, for example More. Blank shows it on the page. Sections with the same name share a tab."
+      />
+            <property
+        name="campaignsTab"
+        type="String"
+        label="Campaigns: tab"
+        description="Name of the tab this section sits behind, for example More. Blank shows it on the page. Sections with the same name share a tab."
+      />
+            <property
+        name="metricsTab"
+        type="String"
+        label="Metrics: tab"
+        description="Name of the tab this section sits behind, for example More. Blank shows it on the page. Sections with the same name share a tab."
+      />
+            <property
+        name="engagementTab"
+        type="String"
+        label="Engagement: tab"
+        description="Name of the tab this section sits behind, for example More. Blank shows it on the page. Sections with the same name share a tab."
+      />
+            <property
+        name="trendTab"
+        type="String"
+        label="Trend: tab"
+        description="Name of the tab this section sits behind, for example More. Blank shows it on the page. Sections with the same name share a tab."
+      />
+            <property
+        name="allowArrange"
+        type="Boolean"
+        label="Allow Arrange button"
+        description="Shows an Arrange button so each person can reorder, resize, hide and tab the sections. Saved in their own browser."
+        default="true"
+      />
+            <property
+        name="layoutKey"
+        type="String"
+        label="Arrange layout key"
+        description="Optional name for saved layouts. Use a different key for a second copy of the component, so the two keep separate layouts."
       />
             <property
         name="configName"
